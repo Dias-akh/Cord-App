@@ -23,7 +23,7 @@ struct StoreView: View {
         // ТУРЫ (Услуги)
         MarketplaceItem(name: "Б. Алматинский Пик", price: "9 500 ₸", imageName: "mountain.2.fill", rating: 4.8, type: .tour),
         MarketplaceItem(name: "Пик Советов (4317м)", price: "25 000 ₸", imageName: "terrain.fill", rating: 5.0, type: .tour),
-        MarketplaceItem(name: "Кек Жайлау", price: "5 000 ₸", imageName: "figure.hiking", rating: 4.7, type: .tour),
+        MarketplaceItem(name: "Көк Жайлау", price: "5 000 ₸", imageName: "figure.hiking", rating: 4.7, type: .tour),
         
         // ОБОРУДОВАНИЕ
         MarketplaceItem(name: "Штурмовой рюкзак 45L", price: "45 000 ₸", imageName: "backpack.fill", rating: 4.9, type: .gear),
