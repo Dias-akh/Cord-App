@@ -61,10 +61,12 @@ struct StoreView: View {
                 // КРУТОЙ LIQUID ПЕРЕКЛЮЧАТЕЛЬ (Вместо серого пикера)
                 HStack(spacing: 0) {
                     TabButton(title: "Услуги", active: selectedTab == .tour, namespace: activeTabNamespace) {
+                        hideKeyboard() // Скрываем клаву при смене табов
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selectedTab = .tour }
                     }
                     
                     TabButton(title: "Оборудование", active: selectedTab == .gear, namespace: activeTabNamespace) {
+                        hideKeyboard() // Скрываем клаву при смене табов
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selectedTab = .gear }
                     }
                 }
@@ -97,8 +99,19 @@ struct StoreView: View {
                     .padding(.top, 20)
                     .padding(.bottom, 100)
                 }
+                .scrollDismissesKeyboard(.interactively) // ИСПРАВЛЕНИЕ: Плавное скрытие клавиатуры при скролле списка
             }
         }
+        // ИСПРАВЛЕНИЕ: Скрытие клавиатуры при тапе на свободную область
+        .contentShape(Rectangle())
+        .onTapGesture {
+            hideKeyboard()
+        }
+    }
+    
+    // Вспомогательная функция для скрытия клавиатуры
+    private func hideKeyboard() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
