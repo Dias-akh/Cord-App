@@ -15,9 +15,8 @@ struct CheckListView: View {
         SOSInstruction(title: "Тепловой удар", content: "Перенесите человека в тень или прохладное место. Расстегните одежду, смачивайте кожу прохладной водой. Дайте попить подсоленной воды.")
     ]
     
-    @State private var isAnimating1 = false
-    @State private var isAnimating2 = false
-    @State private var isAnimating3 = false
+    @State private var startDate = Date()
+    private let cycleDuration = 5.0
     
     var body: some View {
         ZStack {
@@ -46,68 +45,38 @@ struct CheckListView: View {
                 .padding(.top, 20)
                 
                 // ЦЕНТРАЛЬНАЯ КНОПКА SOS
-                ZStack {
-                    // Расходящиеся лучи — стартуют ТОЧНО от размера
-                    // неподвижного круга (200px), поэтому визуально
-                    // исходят именно из него, а не "ниоткуда".
-                    // Плавно расширяются и одновременно плавно гаснут
-                    // на всём пути (easeOut — быстрый старт, медленное
-                    // затухание в конце, как настоящая волна).
-                    // Три луча запускаются друг за другом с равным
-                    // интервалом и идут по кругу бесконечно.
-                    Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-                        .scaleEffect(isAnimating1 ? 1.6 : 1.0)
-                        .opacity(isAnimating1 ? 0 : 0.6)
+                // TimelineView пересчитывает положение лучей математически
+                // от реального времени, а не через withAnimation/repeatForever.
+                // Это гарантирует, что ритм НЕ собьётся при переключении
+                // вкладок — SwiftUI просто заново вычисляет "где сейчас
+                // должен быть луч" по прошедшему времени, без хранения
+                // хрупкого состояния анимации
+                TimelineView(.animation) { context in
+                    let elapsed = context.date.timeIntervalSince(startDate)
                     
-                    Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-                        .scaleEffect(isAnimating2 ? 1.6 : 1.0)
-                        .opacity(isAnimating2 ? 0 : 0.6)
-                    
-                    Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-                        .scaleEffect(isAnimating3 ? 1.6 : 1.0)
-                        .opacity(isAnimating3 ? 0 : 0.6)
-                    
-                    // Основной контур кнопки — неподвижный, служит "источником" лучей
-                    Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
-                        .frame(width: 200, height: 200)
-                    
-                    Button(action: {
-                        print("SOS Activated")
-                    }) {
-                        Text("SOS")
-                            .font(.system(size: 54, weight: .bold, design: .rounded))
-                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
-                            .shadow(color: Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.5), radius: 15)
+                    ZStack {
+                        pulsingRing(elapsed: elapsed, offset: 0)
+                        pulsingRing(elapsed: elapsed, offset: cycleDuration / 3)
+                        pulsingRing(elapsed: elapsed, offset: cycleDuration * 2 / 3)
+                        
+                        // Основной контур кнопки — неподвижный, "источник" лучей
+                        Circle()
+                            .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
+                            .frame(width: 200, height: 200)
+                        
+                        Button(action: {
+                            print("SOS Activated")
+                        }) {
+                            Text("SOS")
+                                .font(.system(size: 54, weight: .bold, design: .rounded))
+                                .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                                .shadow(color: Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.5), radius: 15)
+                        }
                     }
                 }
                 .frame(width: 260, height: 260)
                 .padding(.top, 30)
                 .padding(.bottom, 30)
-                .onAppear {
-                    let cycleDuration = 5.0
-                    let interval = cycleDuration / 3 // равный интервал между тремя лучами
-                    
-                    withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
-                        isAnimating1 = true
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + interval) {
-                        withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
-                            isAnimating2 = true
-                        }
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + interval * 2) {
-                        withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
-                            isAnimating3 = true
-                        }
-                    }
-                }
                 
                 // БЛОК ИНСТРУКЦИЙ (Выровненный и ровный)
                 VStack(alignment: .leading, spacing: 12) {
@@ -161,4 +130,28 @@ struct CheckListView: View {
 
 #Preview {
     CheckListView()
+}
+
+private extension CheckListView {
+    // Вычисляет масштаб и прозрачность одного луча в конкретный момент
+    // времени. offset — это сдвиг старта луча внутри общего цикла
+    // (для трёх лучей с равными интервалами: 0, cycleDuration/3, cycleDuration*2/3)
+    func pulsingRing(elapsed: TimeInterval, offset: TimeInterval) -> some View {
+        // Находим, на какой фазе своего личного цикла (0...1) сейчас луч
+        var t = (elapsed - offset).truncatingRemainder(dividingBy: cycleDuration)
+        if t < 0 { t += cycleDuration }
+        let progress = t / cycleDuration // 0 -> 1
+        
+        // easeOut: быстрое начало, плавное растворение к концу пути
+        let eased = 1 - pow(1 - progress, 2)
+        
+        let scale = 1.0 + 0.6 * eased      // от 1.0 (точно на границе круга) до 1.6
+        let opacity = 0.6 * (1 - eased)    // от 0.6 до 0 — плавное затухание
+        
+        return Circle()
+            .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
+            .frame(width: 200, height: 200)
+            .scaleEffect(scale)
+            .opacity(opacity)
+    }
 }
