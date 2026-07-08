@@ -15,7 +15,9 @@ struct CheckListView: View {
         SOSInstruction(title: "Тепловой удар", content: "Перенесите человека в тень или прохладное место. Расстегните одежду, смачивайте кожу прохладной водой. Дайте попить подсоленной воды.")
     ]
     
-    @State private var isAnimating = false
+    @State private var isAnimating1 = false
+    @State private var isAnimating2 = false
+    @State private var isAnimating3 = false
     
     var body: some View {
         ZStack {
@@ -43,21 +45,35 @@ struct CheckListView: View {
                 .padding(.horizontal, 25)
                 .padding(.top, 20)
                 
-                Spacer()
-                
                 // ЦЕНТРАЛЬНАЯ КНОПКА SOS
                 ZStack {
-                    // Внешние пульсирующие круги
+                    // Расходящиеся лучи — стартуют ТОЧНО от размера
+                    // неподвижного круга (200px), поэтому визуально
+                    // исходят именно из него, а не "ниоткуда".
+                    // Плавно расширяются и одновременно плавно гаснут
+                    // на всём пути (easeOut — быстрый старт, медленное
+                    // затухание в конце, как настоящая волна).
+                    // Три луча запускаются друг за другом с равным
+                    // интервалом и идут по кругу бесконечно.
                     Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.2), lineWidth: 2)
-                        .scaleEffect(isAnimating ? 1.4 : 1.1)
-                        .opacity(isAnimating ? 0 : 0.5)
+                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+                        .scaleEffect(isAnimating1 ? 1.6 : 1.0)
+                        .opacity(isAnimating1 ? 0 : 0.6)
                     
                     Circle()
-                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.3), lineWidth: 1)
-                        .scaleEffect(isAnimating ? 1.2 : 1.0)
+                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+                        .scaleEffect(isAnimating2 ? 1.6 : 1.0)
+                        .opacity(isAnimating2 ? 0 : 0.6)
                     
-                    // Основной контур кнопки
+                    Circle()
+                        .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
+                        .frame(width: 200, height: 200)
+                        .scaleEffect(isAnimating3 ? 1.6 : 1.0)
+                        .opacity(isAnimating3 ? 0 : 0.6)
+                    
+                    // Основной контур кнопки — неподвижный, служит "источником" лучей
                     Circle()
                         .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
                         .frame(width: 200, height: 200)
@@ -72,13 +88,26 @@ struct CheckListView: View {
                     }
                 }
                 .frame(width: 260, height: 260)
+                .padding(.top, 30)
+                .padding(.bottom, 30)
                 .onAppear {
-                    withAnimation(Animation.easeInOut(duration: 2).repeatForever(autoreverses: false)) {
-                        isAnimating = true
+                    let cycleDuration = 5.0
+                    let interval = cycleDuration / 3 // равный интервал между тремя лучами
+                    
+                    withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
+                        isAnimating1 = true
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + interval) {
+                        withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
+                            isAnimating2 = true
+                        }
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + interval * 2) {
+                        withAnimation(Animation.easeOut(duration: cycleDuration).repeatForever(autoreverses: false)) {
+                            isAnimating3 = true
+                        }
                     }
                 }
-                
-                Spacer()
                 
                 // БЛОК ИНСТРУКЦИЙ (Выровненный и ровный)
                 VStack(alignment: .leading, spacing: 12) {
@@ -102,7 +131,6 @@ struct CheckListView: View {
                                             .lineSpacing(4) // Делает текст «ровным» и читаемым
                                             .foregroundColor(.white.opacity(0.7))
                                             .multilineTextAlignment(.leading)
-                                            .fixedSize(horizontal: false, vertical: true)
                                     }
                                 } label: {
                                     Text(item.title)
@@ -117,10 +145,15 @@ struct CheckListView: View {
                                 )
                             }
                         }
+                        .padding(.bottom, 12)
                     }
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 100) // Отступ для таб-бара
+                // ФИКС: этот блок теперь ЕДИНСТВЕННЫЙ гибкий элемент во
+                // всём VStack, поэтому получает ВСЁ оставшееся
+                // пространство целиком, вплоть до системного таб-бара
+                // (который TabView сам учитывает через safe area)
+                .frame(maxHeight: .infinity)
             }
         }
     }
@@ -129,5 +162,3 @@ struct CheckListView: View {
 #Preview {
     CheckListView()
 }
-//Dauren
-//dias pias
