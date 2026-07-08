@@ -17,8 +17,8 @@ struct CordApp: App {
     
     var body: some Scene {
         WindowGroup {
-            // Здесь должно стоять твое стартовое вью (например, ContentView или StoreView)
-            ContentView()
+            // Меняем на RegisterView, чтобы проверить форму регистрации
+            RegisterView()
         }
     }
 }
