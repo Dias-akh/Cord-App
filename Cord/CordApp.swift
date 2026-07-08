@@ -1,5 +1,5 @@
 import SwiftUI
-import FirebaseCore // Импортируем модуль ядра Firebase
+import FirebaseCore
 
 // Создаем делегат, который инициализирует Firebase при запуске на устройстве
 class AppDelegate: NSObject, UIApplicationDelegate {
@@ -15,10 +15,14 @@ struct CordApp: App {
     // Подключаем наш делегат к жизненному циклу SwiftUI приложения
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
     
+    // Создаем экземпляр модели авторизации для всего приложения
+    @StateObject private var authViewModel = AuthViewModel()
+    
     var body: some Scene {
         WindowGroup {
-            // Меняем на RegisterView, чтобы проверить форму регистрации
-            RegisterView()
+            // Главным экраном ВСЕГДА должен быть ContentView
+            ContentView()
+                .environmentObject(authViewModel) // Пробрасываем модель во все дочерние View
         }
     }
 }

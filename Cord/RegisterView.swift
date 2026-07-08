@@ -1,87 +1,113 @@
 import SwiftUI
 
 struct RegisterView: View {
-    @StateObject private var viewModel = AuthViewModel()
+    @EnvironmentObject var viewModel: AuthViewModel
+    @Binding var showRegistration: Bool
     
     var body: some View {
         ZStack {
-            Color(red: 0.05, green: 0.05, blue: 0.05).ignoresSafeArea()
+            Color.black.ignoresSafeArea()
             
-            VStack(spacing: 25) {
+            VStack(spacing: 24) {
                 Spacer()
                 
-                VStack(spacing: 8) {
-                    Text("CORD")
-                        .font(.system(size: 40, weight: .black, design: .monospaced))
-                        .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                // Логотип с горами
+                VStack(spacing: 12) {
+                    Image("logo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 120, height: 120)
                     
-                    Text("Создай свой профиль путешественника")
-                        .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.5))
+                    Text("CORD")
+                        .font(.system(size: 32, weight: .bold, design: .monospaced))
+                        .foregroundColor(.white)
+                        .tracking(4)
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, 10)
                 
+                // Поля ввода (Имя, Пароль, Подтверждение)
                 VStack(spacing: 16) {
-                    HStack {
-                        Image(systemName: "person").foregroundColor(.white.opacity(0.4))
+                    // 1. Имя пользователя
+                    HStack(spacing: 12) {
+                        Image(systemName: "person")
+                            .foregroundColor(.white.opacity(0.7))
                         TextField("Имя пользователя", text: $viewModel.username)
                             .foregroundColor(.white)
                             .autocapitalization(.none)
                     }
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 15).fill(Color.white.opacity(0.05)))
+                    .padding()
+                    .background(Color(white: 0.15))
+                    .cornerRadius(15)
                     
-                    HStack {
-                        Image(systemName: "envelope").foregroundColor(.white.opacity(0.4))
+                    // 2. Пароль (привязываем к email/логину для Firebase)
+                    HStack(spacing: 12) {
+                        Image(systemName: "envelope")
+                            .foregroundColor(.white.opacity(0.7))
                         TextField("Email", text: $viewModel.email)
                             .foregroundColor(.white)
-                            .keyboardType(.emailAddress)
                             .autocapitalization(.none)
+                            .keyboardType(.emailAddress)
                     }
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 15).fill(Color.white.opacity(0.05)))
+                    .padding()
+                    .background(Color(white: 0.15))
+                    .cornerRadius(15)
                     
-                    HStack {
-                        Image(systemName: "lock").foregroundColor(.white.opacity(0.4))
+                    // 3. Пароль
+                    HStack(spacing: 12) {
+                        Image(systemName: "lock")
+                            .foregroundColor(.white.opacity(0.7))
                         SecureField("Пароль", text: $viewModel.password)
                             .foregroundColor(.white)
-                            .autocapitalization(.none)
                     }
-                    .padding(14)
-                    .background(RoundedRectangle(cornerRadius: 15).fill(Color.white.opacity(0.05)))
+                    .padding()
+                    .background(Color(white: 0.15))
+                    .cornerRadius(15)
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 24)
                 
                 if !viewModel.errorMessage.isEmpty {
                     Text(viewModel.errorMessage)
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 14))
                         .foregroundColor(.red)
-                        .padding(.horizontal, 20)
                         .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
                 }
                 
-                Button {
+                // Кнопка Создать Аккаунт (Контурная)
+                Button(action: {
                     viewModel.register()
-                } label: {
-                    Text("Создать аккаунт")
+                }) {
+                    Text("Создать Аккаунт")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundColor(.green)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(Capsule().fill(Color(red: 0.2, green: 0.8, blue: 0.5)))
+                        .padding(.vertical, 16)
+                        .background(
+                            RoundedRectangle(cornerRadius: 30)
+                                .stroke(Color.green, lineWidth: 2)
+                        )
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 24)
                 .padding(.top, 10)
                 
                 Spacer()
+                
+                // Переход обратно на Вход
+                Button(action: {
+                    showRegistration = false
+                }) {
+                    VStack(spacing: 6) {
+                        Text("У вас уже есть аккаунт?")
+                            .font(.system(size: 13))
+                            .foregroundColor(.gray)
+                        Text("Войти")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundColor(.green)
+                            .underline()
+                    }
+                }
+                .padding(.bottom, 20)
             }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        }
-        .fullScreenCover(isPresented: $viewModel.isFullyRegistered) {
-            ContentView() // Экран, куда перекинет после успешного создания аккаунта
         }
     }
 }
