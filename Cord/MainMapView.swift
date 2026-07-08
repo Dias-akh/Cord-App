@@ -1,16 +1,131 @@
 import SwiftUI
 import MapKit
+import Foundation
+import Combine
 
-// 1. Создаем структуру данных для пиков, чтобы избавиться от хардкода
+// ==========================================
+// 1. МОДЕЛИ ДАННЫХ
+// ==========================================
+
 struct Peak: Identifiable {
     let id = UUID()
     let name: String
     let coordinate: CLLocationCoordinate2D
+    var imageName: String = "peak_logo" // Картинка по умолчанию
 }
+
+struct WeatherResponse: Decodable {
+    let daily: DailyWeatherData
+}
+
+struct DailyWeatherData: Decodable {
+    let time: [String]
+    let temperature2mMax: [Double]
+    let temperature2mMin: [Double]
+    let weathercode: [Int]
+    
+    enum CodingKeys: String, CodingKey {
+        case time
+        case temperature2mMax = "temperature_2m_max"
+        case temperature2mMin = "temperature_2m_min"
+        case weathercode
+    }
+}
+
+struct DailyForecast: Identifiable {
+    let id = UUID()
+    let date: String
+    let maxTemp: Int
+    let minTemp: Int
+    let icon: String
+}
+
+// ==========================================
+// 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ
+// ==========================================
+
+// ==========================================
+// 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ (Обновлено для Swift 6)
+// ==========================================
+
+@MainActor
+class WeatherManager: ObservableObject {
+    @Published var forecasts: [DailyForecast] = []
+    @Published var isLoading: Bool = false
+    
+    func fetchWeather(lat: Double, lon: Double) {
+        isLoading = true
+        forecasts = []
+        
+        let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto&forecast_days=4"
+        
+        guard let url = URL(string: urlString) else { return }
+        
+        // Запускаем современную асинхронную задачу (Task автоматически наследует @MainActor)
+        Task {
+            do {
+                // Ждем загрузку данных без всяких замыканий (closures)
+                let (data, _) = try await URLSession.shared.data(from: url)
+                
+                // Декодируем и обновляем UI — всё это теперь безопасно происходит в главном потоке
+                let decodedData = try JSONDecoder().decode(WeatherResponse.self, from: data)
+                self.parseWeatherData(decodedData)
+                self.isLoading = false
+                
+            } catch {
+                print("Ошибка загрузки или декодирования погоды: \(error)")
+                self.isLoading = false
+            }
+        }
+    }
+    
+    private func parseWeatherData(_ response: WeatherResponse) {
+        var tempForecasts: [DailyForecast] = []
+        let daily = response.daily
+        
+        for i in 0..<daily.time.count {
+            let rawDate = daily.time[i]
+            let formattedDate = formatDateString(rawDate)
+            let maxT = Int(round(daily.temperature2mMax[i]))
+            let minT = Int(round(daily.temperature2mMin[i]))
+            let iconName = getWeatherIcon(code: daily.weathercode[i])
+            
+            let forecast = DailyForecast(date: formattedDate, maxTemp: maxT, minTemp: minT, icon: iconName)
+            tempForecasts.append(forecast)
+        }
+        
+        self.forecasts = tempForecasts
+    }
+    
+    private func getWeatherIcon(code: Int) -> String {
+        switch code {
+        case 0: return "sun.max.fill"
+        case 1, 2, 3: return "cloud.sun.fill"
+        case 45, 48: return "cloud.fog.fill"
+        case 51, 53, 55, 61, 63, 65: return "cloud.rain.fill"
+        case 71, 73, 75, 85, 86: return "snowflake"
+        case 95, 96, 99: return "cloud.bolt.rain.fill"
+        default: return "cloud.fill"
+        }
+    }
+    
+    private func formatDateString(_ dateString: String) -> String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        if let date = formatter.date(from: dateString) {
+            formatter.dateFormat = "dd.MM"
+            return formatter.string(from: date)
+        }
+        return dateString
+    }
+}
+
+// ==========================================
+// 3. ОСНОВНОЙ ЭКРАН КАРТЫ
+// ==========================================
 
 struct MainMapView: View {
     
-    // Стартовая позиция над Алматы
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559),
@@ -18,55 +133,267 @@ struct MainMapView: View {
         )
     )
     
-    // 2. Добавляем состояние для точного отслеживания высоты камеры (зума)
     @State private var cameraDistance: Double = 40000
+    @State private var searchText: String = ""
+    @State private var isShowingResults: Bool = false
     
-    // Массив твоих локаций (сюда можно легко добавлять новые пики)
+    @StateObject private var weatherManager = WeatherManager()
+    @State private var selectedPeak: Peak? = nil
+    
     private let peaks = [
         Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492)),
         Peak(name: "Пик Панорама 3260 м", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685)),
         Peak(name: "Пик Талгар 5017 м", coordinate: CLLocationCoordinate2D(latitude: 43.120223, longitude: 77.339683)),
-            Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696)),
-            Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201)),
-            Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084))
-        
+        Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696)),
+        Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201)),
+        Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084)),
+        Peak(name: "Вершина Комсомол 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247)),
+                Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765)),
+                Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731)),
+                Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314)),
+                Peak(name: "Вершина Школьник 3800 м", coordinate: CLLocationCoordinate2D(latitude: 43.102170, longitude: 77.102791)),
+                Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137)),
+                Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199)),
+                Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911)),
+                
+                // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
+                Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "tourist_place"),
+                
+                Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730)),
+                Peak(name: "Пик Башута 3355 м", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955)),
+                Peak(name: "Гора Смотровая 2350 м", coordinate: CLLocationCoordinate2D(latitude: 43.118188, longitude: 76.961237)),
+                Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732)),
+                Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642)),
+                Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231)),
+                Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664)),
+                Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732)),
+                Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326)),
+                Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789)),
+                Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577)),
+                Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731)),
+                Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883)),
+                Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793)),
+                Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094)),
+                Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403)),
+                Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216)),
+                
+                // --- ТУРИСТИЧЕСКАЯ ЗОНА 2 ---
+                Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274), imageName: "tourist_place")
     ]
     
+    var filteredPeaks: [Peak] {
+        if searchText.isEmpty { return [] }
+        return peaks.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
+    
     var body: some View {
-        Map(position: $cameraPosition) {
-            // Итерируемся по массиву гор вместо ручного копирования функций
-            ForEach(peaks) { peak in
-                Annotation(peak.name, coordinate: peak.coordinate) {
-                    PeakAnnotationView(name: peak.name, currentDistance: cameraDistance)
+        ZStack(alignment: .bottom) {
+            
+            // Карта
+            Map(position: $cameraPosition) {
+                            ForEach(peaks) { peak in
+                                Annotation(peak.name, coordinate: peak.coordinate) {
+                                    // ПЕРЕДАЕМ ИМЯ КАРТИНКИ ИЗ МОДЕЛИ
+                                    PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName)
+                                        .onTapGesture {
+                                            selectAndMoveToPeak(peak)
+                                        }
+                                }
+                                .annotationTitles(.hidden)
+                            }
+                        }
+            .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
+            .onMapCameraChange(frequency: .continuous) { context in
+                cameraDistance = context.camera.distance
+            }
+            .ignoresSafeArea()
+            
+            // Поиск
+            VStack(spacing: 0) {
+                searchBarView
+                if !filteredPeaks.isEmpty && isShowingResults {
+                    searchResultsView
                 }
-                .annotationTitles(.hidden) // Прячем стандартный системный текст аннотации
+                Spacer()
+            }
+            .padding(.horizontal)
+            .padding(.top, 16)
+            
+            // Погода
+            if let peak = selectedPeak {
+                weatherOverlayView(for: peak)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .padding(.horizontal)
+                    .padding(.bottom, 24)
             }
         }
-        // 3. Исправляем стиль: добавляем showsLabels: false, чтобы полностью стереть текст Apple
-        .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
-        // 4. Отслеживаем реальный зум карты в непрерывном режиме
-        .onMapCameraChange(frequency: .continuous) { context in
-            cameraDistance = context.camera.distance
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
+    }
+    
+    private var searchBarView: some View {
+        HStack {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(.white.opacity(0.7))
+            
+            TextField("", text: $searchText, prompt: Text("куда вы хотите пойти в этот раз").foregroundColor(.white.opacity(0.8)))
+                .foregroundColor(.white)
+                .accentColor(.white)
+                .onChange(of: searchText) {
+                    isShowingResults = true
+                }
+            
+            if !searchText.isEmpty {
+                Button(action: {
+                    searchText = ""
+                    isShowingResults = false
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.white.opacity(0.7))
+                }
+            }
         }
-        .ignoresSafeArea()
+        .padding(14)
+        .background(Color.black.opacity(0.7))
+        .cornerRadius(12)
+        .shadow(color: .black.opacity(0.3), radius: 5, x: 0, y: 5)
+    }
+    
+    private var searchResultsView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(filteredPeaks) { peak in
+                    Button(action: {
+                        selectAndMoveToPeak(peak)
+                    }) {
+                        Text(peak.name)
+                            .font(.subheadline)
+                            .foregroundColor(.white)
+                            .padding(14)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    Divider().background(Color.white.opacity(0.2))
+                }
+            }
+            .background(Color.black.opacity(0.8))
+            .cornerRadius(12)
+        }
+        .frame(maxHeight: 220)
+        .padding(.top, 8)
+    }
+    
+    private func weatherOverlayView(for peak: Peak) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Шапка плашки: Название и кнопка закрытия
+                        HStack(alignment: .top) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(peak.name)
+                                    .font(.headline)
+                                    .foregroundColor(.white)
+                                    .lineLimit(1)
+                                Text("Прогноз погоды")
+                                    .font(.caption)
+                                    .foregroundColor(.white.opacity(0.6))
+                            }
+                            
+                            Spacer()
+                            
+                            // ВОТ ЗДЕСЬ СРАБАТЫВАЕТ НАЖАТИЕ НА "Х"
+                            Button(action: {
+                                selectedPeak = nil // 1. Закрываем плашку погоды
+                                
+                                // 2. ВОЗВРАЩАЕМ ТВОЕ МЕНЮ
+                                // Раскомментируй и вставь сюда свою переменную, которая отвечает за меню!
+                                // Например:
+                                // isTabBarHidden = false
+                                // showBottomMenu = true
+                                
+                            }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.white.opacity(0.5))
+                                    .font(.title3)
+                            }
+                        }
+            
+            if weatherManager.isLoading {
+                HStack {
+                    Spacer()
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    Spacer()
+                }
+                .frame(height: 60)
+            } else {
+                HStack(spacing: 16) {
+                    ForEach(weatherManager.forecasts) { day in
+                        VStack(spacing: 6) {
+                            Text(day.date)
+                                .font(.caption2)
+                                .foregroundColor(.white.opacity(0.7))
+                            
+                            Image(systemName: day.icon)
+                                .font(.system(size: 20))
+                                .foregroundColor(.white)
+                                .frame(height: 24)
+                            
+                            Text("\(day.maxTemp)°")
+                                .font(.footnote)
+                                .fontWeight(.semibold)
+                                .foregroundColor(.white)
+                            
+                            Text("\(day.minTemp)°")
+                                .font(.caption2)
+                                .foregroundColor(.white.opacity(0.5))
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.black.opacity(0.75))
+        .cornerRadius(16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
+    }
+    
+    private func selectAndMoveToPeak(_ peak: Peak) {
+        searchText = ""
+        isShowingResults = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        
+        selectedPeak = peak
+        weatherManager.fetchWeather(lat: peak.coordinate.latitude, lon: peak.coordinate.longitude)
+        
+        withAnimation(.easeInOut(duration: 1.5)) {
+            cameraPosition = .region(
+                MKCoordinateRegion(
+                    center: peak.coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                )
+            )
+        }
     }
 }
 
-// MARK: - Вынесенный компонент аннотации для чистоты кода
+// ==========================================
+// 4. АННОТАЦИЯ ПИКА НА КАРТЕ
+// ==========================================
+
 struct PeakAnnotationView: View {
     let name: String
     let currentDistance: Double
+    let imageName: String // Принимаем имя картинки
     
-    // Настройки дистанции камеры (в метрах) для появления текста
-    private let textFullVisibleDistance: Double = 12000 // Текст виден на 100%
-    private let textHiddenDistance: Double = 22000      // Текст полностью скрывается
+    private let textFullVisibleDistance: Double = 30000
+    private let textHiddenDistance: Double = 46000
     
-    // Вычисляем плавную прозрачность (opacity) на основе расстояния
     private var textOpacity: Double {
         if currentDistance <= textFullVisibleDistance { return 1.0 }
         if currentDistance >= textHiddenDistance { return 0.0 }
         
-        // Математическая интерполяция между порогами зума
         let delta = textHiddenDistance - textFullVisibleDistance
         let currentPosition = currentDistance - textFullVisibleDistance
         return 1.0 - (currentPosition / delta)
@@ -74,13 +401,13 @@ struct PeakAnnotationView: View {
     
     var body: some View {
         VStack(spacing: 4) {
-            Image("peak_logo")
+            // ИСПОЛЬЗУЕМ КАСТОМНУЮ КАРТИНКУ
+            Image(imageName)
                 .resizable()
                 .scaledToFit()
                 .frame(width: 33, height: 33)
                 .shadow(color: .white, radius: 5, x: 0, y: 0)
             
-            // Текст теперь завязан на opacity и не ломает верстку резким исчезновением
             Text(name)
                 .font(.caption2)
                 .fontWeight(.bold)
@@ -89,7 +416,6 @@ struct PeakAnnotationView: View {
                 .foregroundColor(.white)
                 .cornerRadius(5)
                 .opacity(textOpacity)
-                // Анимируем изменение прозрачности для мягкого эффекта fade-in / fade-out
                 .animation(.easeOut(duration: 0.15), value: textOpacity)
         }
     }
