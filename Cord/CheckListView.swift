@@ -7,6 +7,12 @@ struct SOSInstruction: Identifiable {
 }
 
 struct CheckListView: View {
+    // ИСПРАВЛЕНО: Подключаем модель для проверки входящих уведомлений
+    @EnvironmentObject var viewModel: AuthViewModel
+    
+    // ИСПРАВЛЕНО: Состояние для управления показом экрана уведомлений
+    @State private var showNotifications = false
+    
     // Данные для инструкций
     let instructions = [
         SOSInstruction(title: "Вывих или растяжение", content: "Обеспечьте полный покой пострадавшей конечности. Приложите холод на 15-20 минут. Наложите фиксирующую повязку, но не перетягивайте слишком сильно."),
@@ -35,22 +41,20 @@ struct CheckListView: View {
                     
                     Spacer()
                     
-                    Button(action: { /* Уведомления */ }) {
+                    // ИСПРАВЛЕНО: Превратили иконку колокольчика в кнопку с экшеном и динамическим цветом
+                    Button(action: {
+                        showNotifications = true
+                    }) {
                         Image(systemName: "bell.fill")
                             .font(.system(size: 22))
-                            .foregroundColor(.white.opacity(0.4))
+                            // Подсвечиваем зеленым, если есть активные запросы, иначе — тусклый
+                            .foregroundColor(viewModel.incomingRequests.isEmpty ? .white.opacity(0.4) : Color(red: 0.2, green: 0.8, blue: 0.5))
                     }
                 }
                 .padding(.horizontal, 25)
                 .padding(.top, 20)
                 
                 // ЦЕНТРАЛЬНАЯ КНОПКА SOS
-                // TimelineView пересчитывает положение лучей математически
-                // от реального времени, а не через withAnimation/repeatForever.
-                // Это гарантирует, что ритм НЕ собьётся при переключении
-                // вкладок — SwiftUI просто заново вычисляет "где сейчас
-                // должен быть луч" по прошедшему времени, без хранения
-                // хрупкого состояния анимации
                 TimelineView(.animation) { context in
                     let elapsed = context.date.timeIntervalSince(startDate)
                     
@@ -97,7 +101,7 @@ struct CheckListView: View {
                                         
                                         Text(item.content)
                                             .font(.system(size: 15))
-                                            .lineSpacing(4) // Делает текст «ровным» и читаемым
+                                            .lineSpacing(4)
                                             .foregroundColor(.white.opacity(0.7))
                                             .multilineTextAlignment(.leading)
                                     }
@@ -118,35 +122,38 @@ struct CheckListView: View {
                     }
                 }
                 .padding(.horizontal, 20)
-                // ФИКС: этот блок теперь ЕДИНСТВЕННЫЙ гибкий элемент во
-                // всём VStack, поэтому получает ВСЁ оставшееся
-                // пространство целиком, вплоть до системного таб-бара
-                // (который TabView сам учитывает через safe area)
                 .frame(maxHeight: .infinity)
             }
+        }
+        // ИСПРАВЛЕНО: Добавлен модальный лист для открытия экрана уведомлений
+        .sheet(isPresented: $showNotifications) {
+            NotificationsView()
+                .environmentObject(viewModel) // Обязательно делимся вью-моделью с экраном уведомлений
         }
     }
 }
 
+// MARK: - Превью с фейковыми данными
 #Preview {
-    CheckListView()
+    let mockViewModel = AuthViewModel()
+    mockViewModel.incomingRequests = [
+        ["fromUsername": "Arman", "fromID": "555", "id": "req2"]
+    ]
+    
+    return CheckListView()
+        .environmentObject(mockViewModel)
 }
 
 private extension CheckListView {
-    // Вычисляет масштаб и прозрачность одного луча в конкретный момент
-    // времени. offset — это сдвиг старта луча внутри общего цикла
-    // (для трёх лучей с равными интервалами: 0, cycleDuration/3, cycleDuration*2/3)
     func pulsingRing(elapsed: TimeInterval, offset: TimeInterval) -> some View {
-        // Находим, на какой фазе своего личного цикла (0...1) сейчас луч
         var t = (elapsed - offset).truncatingRemainder(dividingBy: cycleDuration)
         if t < 0 { t += cycleDuration }
-        let progress = t / cycleDuration // 0 -> 1
+        let progress = t / cycleDuration
         
-        // easeOut: быстрое начало, плавное растворение к концу пути
         let eased = 1 - pow(1 - progress, 2)
         
-        let scale = 1.0 + 0.6 * eased      // от 1.0 (точно на границе круга) до 1.6
-        let opacity = 0.6 * (1 - eased)    // от 0.6 до 0 — плавное затухание
+        let scale = 1.0 + 0.6 * eased
+        let opacity = 0.6 * (1 - eased)
         
         return Circle()
             .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
