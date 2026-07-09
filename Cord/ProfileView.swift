@@ -73,7 +73,7 @@ struct ProfileView: View {
                             }) {
                                 ProfileStatTile(icon: "person.2.fill", title: "Друзья", value: "\(friendsArray.count)")
                             }
-                            .buttonStyle(PlainButtonStyle()) // Убираем дефолтное синее выделение кнопки
+                            .buttonStyle(PlainButtonStyle())
                             
                             ProfileStatTile(icon: "medal.fill", title: "Достижения", value: "\(achievementsArray.count) / 150")
                         }
@@ -94,37 +94,65 @@ struct ProfileView: View {
                                     .foregroundColor(.white)
                             }
                             
-                            // График
+                            // Вычисляем высоту точек Y на основе количества покорённых вершин
+                            let count = CGFloat(peaksArray.count)
+                            let y1 = max(30, 140 - (count * 10))  // 1000м
+                            let y2 = max(25, 140 - (count * 18))  // 2000м
+                            let y3 = max(20, 140 - (count * 25))  // 3000м
+                            let y4 = max(15, 140 - (count * 32))  // 4000м
+                            
                             ZStack {
                                 RoundedRectangle(cornerRadius: 20)
                                     .fill(Color.white.opacity(0.03))
                                     .frame(height: 180)
                                 
-                                Path { path in
-                                    path.move(to: CGPoint(x: 40, y: 140))
-                                    path.addLine(to: CGPoint(x: 100, y: 80))
-                                    path.addLine(to: CGPoint(x: 180, y: 110))
-                                    path.addLine(to: CGPoint(x: 260, y: 40))
-                                    path.addLine(to: CGPoint(x: 320, y: 130))
+                                // Автоматический расчет X под любые экраны
+                                GeometryReader { geometry in
+                                    let totalWidth = geometry.size.width
+                                    
+                                    // Делим контейнер на 4 равные колонки для идеального выравнивания по тексту
+                                    let paddingOffset: CGFloat = 30
+                                    let usableWidth = totalWidth - (paddingOffset * 2)
+                                    let step = usableWidth / 3
+                                    
+                                    let x1 = paddingOffset
+                                    let x2 = paddingOffset + step
+                                    let x3 = paddingOffset + step * 2
+                                    let x4 = paddingOffset + step * 3
+                                    
+                                    // Динамическая линия, идущая ровно от первой до четвертой точки
+                                    Path { path in
+                                        path.move(to: CGPoint(x: x1, y: y1))
+                                        path.addLine(to: CGPoint(x: x2, y: y2))
+                                        path.addLine(to: CGPoint(x: x3, y: y3))
+                                        path.addLine(to: CGPoint(x: x4, y: y4))
+                                    }
+                                    .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
+                                    
+                                    // Зеленые светящиеся точки строго на перекрестках
+                                    ChartDot(x: x1, y: y1)
+                                    ChartDot(x: x2, y: y2)
+                                    ChartDot(x: x3, y: y3)
+                                    ChartDot(x: x4, y: y4)
                                 }
-                                .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
+                                .frame(height: 180)
                                 
-                                ChartDot(x: 100, y: 80)
-                                ChartDot(x: 180, y: 110)
-                                ChartDot(x: 260, y: 40)
-                                
+                                // Текстовые подписи высот по оси X
                                 VStack {
                                     Spacer()
-                                    HStack(spacing: 40) {
-                                        Text("1000").font(.system(size: 10))
-                                        Text("2000").font(.system(size: 10))
-                                        Text("3000").font(.system(size: 10))
-                                        Text("4000").font(.system(size: 10))
+                                    HStack {
+                                        Text("1000м").frame(maxWidth: .infinity)
+                                        Text("2000м").frame(maxWidth: .infinity)
+                                        Text("3000м").frame(maxWidth: .infinity)
+                                        Text("4000м").frame(maxWidth: .infinity)
                                     }
+                                    .font(.system(size: 10))
                                     .foregroundColor(.white.opacity(0.3))
-                                    .padding(.bottom, 10)
+                                    .padding(.horizontal, 12)
+                                    .padding(.bottom, 12)
                                 }
                             }
+                            .animation(.easeInOut(duration: 0.5), value: peaksArray.count)
                         }
                         .padding(.horizontal, 20)
                         
@@ -133,12 +161,10 @@ struct ProfileView: View {
                 }
             }
         }
-        // Экран уведомлений
         .sheet(isPresented: $showNotifications) {
             NotificationsView()
                 .environmentObject(viewModel)
         }
-        // НОВЫЙ ЭКРАН ДРУЗЕЙ (Открывается по клику на плитку)
         .sheet(isPresented: $showFriendsScreen) {
             FriendsView()
                 .environmentObject(viewModel)
@@ -195,13 +221,13 @@ struct ChartDot: View {
     }
 }
 
-// MARK: - Превью с фейковыми данными для Канвы
+// MARK: - Превью
 #Preview {
     let mockViewModel = AuthViewModel()
     mockViewModel.currentUserData = [
         "username": "Dias",
         "email": "dias@example.com",
-        "conqueredPeaks": ["Peak1", "Peak2"],
+        "conqueredPeaks": ["Peak1", "Peak2", "Peak3"],
         "reviews": ["Review1", "Review2", "Review3"],
         "friends": ["Chingis"],
         "achievements": ["Medal1", "Medal2"]

@@ -12,7 +12,7 @@ enum AuthState {
 
 // Модель для отображения друга в списке UI
 struct FriendModel: Identifiable, Hashable {
-    let id: String         // UID из Firebase
+    let id: String         // UID из Firebase (Document ID)
     let username: String   // Юзернейм
     let isOnline: Bool     // Статус присутствия
 }
@@ -33,8 +33,24 @@ class AuthViewModel: ObservableObject {
     // Массив для хранения входящих запросов в друзья
     @Published var incomingRequests: [[String: Any]] = []
     
-    // НОВОЕ: Готовый список друзей с детальной информацией (username, онлайн-статус)
+    // Готовый список друзей с детальной информацией (username, онлайн-статус)
     @Published var friendsList: [FriendModel] = []
+    
+    // 1. Возвращает реальное количество покоренных вершин для вывода в карточке
+        var conqueredPeaksCount: Int {
+            let peaks = currentUserData?["conqueredPeaks"] as? [String] ?? []
+            return peaks.count
+        }
+        
+        // 2. Генерирует массив точек для графика на основе количества вершин.
+        // Пока у нас нет дат покорения в БД, мы делаем плавный красивый график, стремящийся к итоговому числу.
+        var peakStatisticsData: [Double] {
+            let total = Double(conqueredPeaksCount)
+            guard total > 0 else { return [0, 0, 0, 0] } // Если вершин нет, график лежит на нуле
+            
+            // Массив из 4 точек для красивой кривой, которая завершается текущим максимумом
+            return [total * 0.2, total * 0.4, total * 0.7, total]
+        }
     
     // Оставляем вычисляемое свойство для обратной совместимости, если потребуется
     var isFullyRegistered: Bool {
@@ -44,23 +60,28 @@ class AuthViewModel: ObservableObject {
     
     private let db = Firestore.firestore()
     private var authListenerHandle: AuthStateDidChangeListenerHandle?
+    private var currentUserListener: ListenerRegistration? // Живой слушатель профиля
     private var requestsListener: ListenerRegistration?
-    private var friendsListener: ListenerRegistration? // НОВОЕ: Слушатель изменений статуса друзей
+    private var friendsListener: ListenerRegistration?     // Живой слушатель статуса друзей
+    
+    // Внутренний кэш для отслеживания изменений в списке друзей и предотвращения deadlock
+    private var lastObservedFriendsList: [String] = []
     
     // MARK: - Инициализатор (Автоматическая проверка сессии)
     init() {
-        // Настраиваем слушатель сессии Firebase при старте объекта
         self.authListenerHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             guard let self = self else { return }
             
             if let user = user {
-                // Пользователь авторизован в Firebase Auth — загружаем его профиль из БД
-                self.checkUserRegistrationStatus(uid: user.uid)
+                // Пользователь авторизован в Firebase Auth — запускаем живое слушание профиля
+                self.listenToCurrentUserProfile(uid: user.uid)
             } else {
-                // Сессии нет, сбрасываем данные и отправляем на экран входа
+                // Сессии нет, сбрасываем данные и очищаем всё
                 DispatchQueue.main.async {
+                    self.cleanAllListeners()
                     self.currentUserData = nil
                     self.friendsList = []
+                    self.lastObservedFriendsList = []
                     self.authState = .unauthenticated
                 }
             }
@@ -68,51 +89,64 @@ class AuthViewModel: ObservableObject {
     }
     
     deinit {
-        // Удаляем слушатели при уничтожении модели для предотвращения утечек памяти
         if let handle = authListenerHandle {
             Auth.auth().removeStateDidChangeListener(handle)
         }
+        cleanAllListeners()
+    }
+    
+    private func cleanAllListeners() {
+        currentUserListener?.remove()
         requestsListener?.remove()
         friendsListener?.remove()
     }
     
-    // MARK: - Загрузка профиля из Firestore и проверка статуса
-    private func checkUserRegistrationStatus(uid: String) {
-        self.db.collection("users").document(uid).getDocument { [weak self] snapshot, error in
+    // MARK: - Слушатель профиля текущего пользователя в реальном времени
+    private func listenToCurrentUserProfile(uid: String) {
+        currentUserListener?.remove()
+        
+        currentUserListener = db.collection("users").document(uid).addSnapshotListener { [weak self] snapshot, error in
             guard let self = self else { return }
             
             if let error = error {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Ошибка загрузки профиля: \(error.localizedDescription)"
+                    self.errorMessage = "Ошибка обновления профиля: \(error.localizedDescription)"
+                    self.authState = .unauthenticated
+                }
+                return
+            }
+            
+            guard let document = snapshot, document.exists, let data = document.data() else {
+                DispatchQueue.main.async {
+                    self.currentUserData = nil
                     self.authState = .unauthenticated
                 }
                 return
             }
             
             DispatchQueue.main.async {
-                if let document = snapshot, document.exists, let data = document.data() {
-                    // Документ существует — сохраняем данные в модель и пускаем на карту
-                    self.currentUserData = data
-                    self.authState = .authenticated
-                    
-                    // Устанавливаем статус "В сети" для текущего пользователя в Firestore
+                self.currentUserData = data
+                self.authState = .authenticated
+                
+                // Проставляем статус онлайн, если он равен false в БД
+                if let currentOnline = data["isOnline"] as? Bool, !currentOnline {
                     self.setUserOnlineStatus(uid: uid, isOnline: true)
-                    
-                    // Автоматически запускаем прослушивание запросов при успешном входе
-                    self.listenToFriendRequests()
-                    
-                    // ИСПРАВЛЕНО: Автоматически подгружаем живую информацию по друзьям
+                }
+                
+                // Слушатель запросов безопасен, вызываем его напрямую
+                self.listenToFriendRequests()
+                
+                // ЗАЩИТА ОТ БЕСКОНЕЧНОГО ЦИКЛА: Вызываем fetchFriendsDetails только если изменился сам состав друзей
+                let newFriendsIDs = data["friends"] as? [String] ?? []
+                if newFriendsIDs != self.lastObservedFriendsList {
+                    self.lastObservedFriendsList = newFriendsIDs
                     self.fetchFriendsDetails()
-                } else {
-                    // Документа нет в БД — сбрасываем состояние
-                    self.currentUserData = nil
-                    self.authState = .unauthenticated
                 }
             }
         }
     }
     
-    // MARK: - Регистрация нового пользователя с проверкой уникальности никнейма
+    // MARK: - Регистрация нового пользователя
     func register() {
         guard !email.isEmpty, !password.isEmpty, !username.isEmpty else {
             self.errorMessage = "Заполните все поля"
@@ -121,33 +155,24 @@ class AuthViewModel: ObservableObject {
         
         self.errorMessage = ""
         
-        // 1. Проверяем, существует ли уже пользователь с таким username
         db.collection("users").whereField("username", isEqualTo: username).getDocuments { [weak self] snapshot, error in
             guard let self = self else { return }
             
             if let error = error {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Ошибка проверки никнейма: \(error.localizedDescription)"
-                }
+                DispatchQueue.main.async { self.errorMessage = "Ошибка проверки никнейма: \(error.localizedDescription)" }
                 return
             }
             
-            // Если snapshot не пустой, значит юзер с таким именем уже есть в БД
             if let documents = snapshot?.documents, !documents.isEmpty {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Этот никнейм уже занят. Придумайте другой."
-                }
+                DispatchQueue.main.async { self.errorMessage = "Этот никнейм уже занят. Придумайте другой." }
                 return
             }
             
-            // 2. Если никнейм свободен, продолжаем стандартную регистрацию
             Auth.auth().createUser(withEmail: self.email, password: self.password) { [weak self] result, error in
                 guard let self = self else { return }
                 
                 if let error = error {
-                    DispatchQueue.main.async {
-                        self.errorMessage = error.localizedDescription
-                    }
+                    DispatchQueue.main.async { self.errorMessage = error.localizedDescription }
                     return
                 }
                 
@@ -157,7 +182,7 @@ class AuthViewModel: ObservableObject {
                     "uid": userId,
                     "username": self.username,
                     "email": self.email,
-                    "isOnline": true, // Устанавливаем онлайн при регистрации
+                    "isOnline": true,
                     "conqueredPeaks": [String](),
                     "friends": [String](),
                     "reviews": [String](),
@@ -166,19 +191,10 @@ class AuthViewModel: ObservableObject {
                 
                 self.db.collection("users").document(userId).setData(userData) { error in
                     if let error = error {
-                        DispatchQueue.main.async {
-                            self.errorMessage = "Ошибка сохранения данных: \(error.localizedDescription)"
-                        }
+                        DispatchQueue.main.async { self.errorMessage = "Ошибка сохранения данных: \(error.localizedDescription)" }
                         return
                     }
-                    
-                    DispatchQueue.main.async {
-                        self.currentUserData = userData
-                        self.authState = .authenticated
-                        self.listenToFriendRequests()
-                        self.fetchFriendsDetails()
-                        print("Пользователь \(self.username) успешно зарегистрирован!")
-                    }
+                    print("Пользователь \(self.username) успешно зарегистрирован!")
                 }
             }
         }
@@ -190,21 +206,12 @@ class AuthViewModel: ObservableObject {
             self.errorMessage = "Заполните email и пароль"
             return
         }
-        
         self.errorMessage = ""
         
-        Auth.auth().signIn(withEmail: email, password: password) { [weak self] result, error in
-            guard let self = self else { return }
-            
+        Auth.auth().signIn(withEmail: email, password: password) { _, error in
             if let error = error {
-                DispatchQueue.main.async {
-                    self.errorMessage = error.localizedDescription
-                }
-                return
+                DispatchQueue.main.async { self.errorMessage = error.localizedDescription }
             }
-            
-            // Данные профиля автоматически подгрузятся через слушатель `addStateDidChangeListener`
-            print("Пользователь успешно вошел: \(result?.user.email ?? "")")
         }
     }
     
@@ -212,18 +219,15 @@ class AuthViewModel: ObservableObject {
     func signOut() {
         guard let currentUID = Auth.auth().currentUser?.uid else { return }
         
-        // Перед выходом меняем статус на "Не в сети"
         setUserOnlineStatus(uid: currentUID, isOnline: false)
         
         do {
             try Auth.auth().signOut()
             DispatchQueue.main.async {
-                // Закрываем активные потоки прослушивания БД при логауте
-                self.stopListeningToRequests()
-                self.friendsListener?.remove()
-                
+                self.cleanAllListeners()
                 self.currentUserData = nil
                 self.friendsList = []
+                self.lastObservedFriendsList = []
                 self.authState = .unauthenticated
                 self.email = ""
                 self.password = ""
@@ -231,57 +235,53 @@ class AuthViewModel: ObservableObject {
                 self.errorMessage = ""
             }
         } catch let error {
-            DispatchQueue.main.async {
-                self.errorMessage = "Ошибка при выходе: \(error.localizedDescription)"
-            }
+            DispatchQueue.main.async { self.errorMessage = "Ошибка при выходе: \(error.localizedDescription)" }
         }
     }
     
-    // MARK: - ИСПРАВЛЕНО: Живой слушатель деталей и статуса друзей
+    // MARK: - Живой слушатель деталей и статуса друзей через системный ID
     func fetchFriendsDetails() {
-        // Извлекаем массив UID друзей из сохраненного документа пользователя
-        guard let friendsUIDs = currentUserData?["friends"] as? [String], !friendsUIDs.isEmpty else {
-            DispatchQueue.main.async {
-                self.friendsList = []
-            }
+        let friendsUIDs = self.lastObservedFriendsList
+        
+        guard !friendsUIDs.isEmpty else {
+            DispatchQueue.main.async { self.friendsList = [] }
             return
         }
         
         friendsListener?.remove()
         
-        // Запускаем реактивное слушание документов всех друзей, чьи UID находятся в массиве
-        friendsListener = db.collection("users").whereField("uid", in: friendsUIDs).addSnapshotListener { [weak self] snapshot, error in
-            guard let self = self else { return }
-            
-            if let error = error {
-                print("Ошибка прослушивания статусов друзей: \(error.localizedDescription)")
-                return
-            }
-            
-            guard let documents = snapshot?.documents else { return }
-            
-            // Маппим полученные документы в нашу структуру FriendModel
-            let loadedFriends = documents.map { doc -> FriendModel in
-                let data = doc.data()
-                let uid = data["uid"] as? String ?? doc.documentID
-                let name = data["username"] as? String ?? "Без имени"
-                let online = data["isOnline"] as? Bool ?? false
+        friendsListener = db.collection("users")
+            .whereField(FieldPath.documentID(), in: friendsUIDs)
+            .addSnapshotListener { [weak self] snapshot, error in
+                guard let self = self else { return }
                 
-                return FriendModel(id: uid, username: name, isOnline: online)
+                if let error = error {
+                    print("Ошибка прослушивания статусов друзей: \(error.localizedDescription)")
+                    return
+                }
+                
+                guard let documents = snapshot?.documents else { return }
+                
+                let loadedFriends = documents.map { doc -> FriendModel in
+                    let data = doc.data()
+                    let uid = doc.documentID // ID документа — гарантированный UID пользователя
+                    let name = data["username"] as? String ?? "Без имени"
+                    let online = data["isOnline"] as? Bool ?? false
+                    
+                    return FriendModel(id: uid, username: name, isOnline: online)
+                }
+                
+                DispatchQueue.main.async {
+                    // Сортируем список по алфавиту, чтобы ячейки не менялись местами при обновлении статуса сети
+                    self.friendsList = loadedFriends.sorted(by: { $0.username < $1.username })
+                }
             }
-            
-            DispatchQueue.main.async {
-                self.friendsList = loadedFriends
-            }
-        }
     }
     
     // Вспомогательный метод изменения статуса присутствия текущего юзера
     private func setUserOnlineStatus(uid: String, isOnline: Bool) {
         db.collection("users").document(uid).updateData(["isOnline": isOnline]) { error in
-            if let error = error {
-                print("Не удалось обновить статус сети: \(error.localizedDescription)")
-            }
+            if let error = error { print("Не удалось обновить статус сети: \(error.localizedDescription)") }
         }
     }
     
@@ -333,7 +333,7 @@ class AuthViewModel: ObservableObject {
                 .getDocuments { requestSnapshot, requestError in
                     
                     if let documents = requestSnapshot?.documents, !documents.isEmpty {
-                        completion(false, "Запрос этому пользователю уже отправлен и ожидает подтверждения")
+                        completion(false, "Запрос этому пользователю уже отправлен")
                         return
                     }
                     
@@ -410,21 +410,10 @@ class AuthViewModel: ObservableObject {
         let requestRef = db.collection("friend_requests").document(requestID)
         batch.deleteDocument(requestRef)
         
-        batch.commit { [weak self] error in
+        batch.commit { error in
             if let error = error {
                 completion(false, "Ошибка подтверждения: \(error.localizedDescription)")
             } else {
-                // Обновляем локальные данные профиля, чтобы триггернуть пересчет подгрузки деталей
-                if var data = self?.currentUserData {
-                    var friends = data["friends"] as? [String] ?? []
-                    friends.append(fromUID)
-                    data["friends"] = friends
-                    self?.currentUserData = data
-                }
-                
-                // Перезапускаем слушатель с обновленным списком UID
-                self?.fetchFriendsDetails()
-                
                 completion(true, "Запрос принят! Вы теперь друзья.")
             }
         }
@@ -435,9 +424,7 @@ class AuthViewModel: ObservableObject {
         guard let requestID = request["id"] as? String else { return }
         
         db.collection("friend_requests").document(requestID).delete { error in
-            if let error = error {
-                print("Ошибка отклонения запроса: \(error.localizedDescription)")
-            }
+            if let error = error { print("Ошибка отклонения запроса: \(error.localizedDescription)") }
         }
     }
 }
