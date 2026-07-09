@@ -6,31 +6,28 @@ struct LoginView: View {
     
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea() // Полностью темный фон
+            Color.black.ignoresSafeArea()
             
-            VStack(spacing: 24) {
+            VStack(spacing: 16) { // Уменьшили общий шаг элементов для экономии места
                 Spacer()
                 
-                // Логотип с горами из твоего дизайна
-                VStack(spacing: 12) {
-                    Image("logo") // Убедись, что картинка гор в Assets называется "logo"
+                // Крупный объемный логотип
+                VStack(spacing: 8) {
+                    Image("logo")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 120, height: 120)
+                        .frame(width: 200, height: 200) // Увеличенный размер
                     
-                    Text("CORD")
-                        .font(.system(size: 32, weight: .bold, design: .monospaced))
-                        .foregroundColor(.white)
-                        .tracking(4) // Небольшой разряд между буквами
+                    Text("Добро пожаловать обратно")
+                        .font(.subheadline)
+                        .foregroundColor(.gray)
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, 10)
                 
-                // Поля ввода с закругленными серыми блоками
-                VStack(spacing: 16) {
-                    // Поле: Имя пользователя / Email
+                // Поля ввода
+                VStack(spacing: 14) {
                     HStack(spacing: 12) {
-                        Image(systemName: "person")
-                            .foregroundColor(.white.opacity(0.7))
+                        Image(systemName: "person").foregroundColor(.white.opacity(0.7))
                         TextField("Имя пользователя", text: $viewModel.email)
                             .foregroundColor(.white)
                             .autocapitalization(.none)
@@ -38,12 +35,10 @@ struct LoginView: View {
                     }
                     .padding()
                     .background(Color(white: 0.15))
-                    .cornerRadius(15) // Округленные края как на фото
+                    .cornerRadius(15)
                     
-                    // Поле: Пароль
                     HStack(spacing: 12) {
-                        Image(systemName: "lock")
-                            .foregroundColor(.white.opacity(0.7))
+                        Image(systemName: "lock").foregroundColor(.white.opacity(0.7))
                         SecureField("Пароль", text: $viewModel.password)
                             .foregroundColor(.white)
                     }
@@ -53,7 +48,6 @@ struct LoginView: View {
                 }
                 .padding(.horizontal, 24)
                 
-                // Сообщение об ошибке (если есть)
                 if !viewModel.errorMessage.isEmpty {
                     Text(viewModel.errorMessage)
                         .font(.system(size: 14))
@@ -62,10 +56,8 @@ struct LoginView: View {
                         .padding(.horizontal, 24)
                 }
                 
-                // Кнопка Войти (Контурная зеленая, как на твоем макете)
-                Button(action: {
-                    viewModel.login()
-                }) {
+                // Контурная кнопка
+                Button(action: { viewModel.login() }) {
                     Text("Войти")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundColor(.green)
@@ -73,30 +65,27 @@ struct LoginView: View {
                         .padding(.vertical, 16)
                         .background(
                             RoundedRectangle(cornerRadius: 30)
-                                .stroke(Color.green, lineWidth: 2) // Тонкий зеленый контур
+                                .stroke(Color.green, lineWidth: 2)
                         )
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 10)
+                .padding(.top, 5)
                 
                 Spacer()
                 
-                // Кнопка переключения вниз
-                Button(action: {
-                    showRegistration = true
-                }) {
-                    VStack(spacing: 6) {
-                        Text("У вас нет своего аккаунта?")
-                            .font(.system(size: 13))
-                            .foregroundColor(.gray)
-                        Text("Создать Аккаунт")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.green)
-                            .underline() // Подчеркивание текста
+                Button(action: { showRegistration = true }) {
+                    VStack(spacing: 4) {
+                        Text("Еще не с нами?").font(.system(size: 13)).foregroundColor(.gray)
+                        Text("Создать Аккаунт").font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
                     }
                 }
-                .padding(.bottom, 20)
+                .padding(.bottom, 15)
             }
         }
     }
+}
+
+#Preview {
+    LoginView(showRegistration: .constant(false))
+        .environmentObject(AuthViewModel())
 }
