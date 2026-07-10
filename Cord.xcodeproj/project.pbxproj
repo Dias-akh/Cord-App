@@ -15,9 +15,22 @@
 		171CA1482FD9405800F68CA0 /* Cord.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cord.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		AD33302A300199AB004BFA6D /* Exceptions for "Cord" folder in "Cord" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 171CA1472FD9405800F68CA0 /* Cord */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		171CA14A2FD9405800F68CA0 /* Cord */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				AD33302A300199AB004BFA6D /* Exceptions for "Cord" folder in "Cord" target */,
+			);
 			path = Cord;
 			sourceTree = "<group>";
 		};
@@ -266,6 +279,8 @@
 				DEVELOPMENT_TEAM = 5Z4LKC4ZH9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Cord/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Required for locating distress signals";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Доступ к геопозиции.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -299,6 +314,8 @@
 				DEVELOPMENT_TEAM = 5Z4LKC4ZH9;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Cord/Info.plist;
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Required for locating distress signals";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Доступ к геопозиции.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
