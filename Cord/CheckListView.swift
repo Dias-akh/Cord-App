@@ -7,13 +7,13 @@ struct SOSInstruction: Identifiable {
 }
 
 struct CheckListView: View {
-    // ИСПРАВЛЕНО: Подключаем модель для проверки входящих уведомлений
     @EnvironmentObject var viewModel: AuthViewModel
     
-    // ИСПРАВЛЕНО: Состояние для управления показом экрана уведомлений
+    // Подключаем наш менеджер SOS
+    @EnvironmentObject var sosManager: AutoSOSManager
+    
     @State private var showNotifications = false
     
-    // Данные для инструкций
     let instructions = [
         SOSInstruction(title: "Вывих или растяжение", content: "Обеспечьте полный покой пострадавшей конечности. Приложите холод на 15-20 минут. Наложите фиксирующую повязку, но не перетягивайте слишком сильно."),
         SOSInstruction(title: "Сильное кровотечение", content: "Наложите давящую повязку. Если кровотечение артериальное (алая кровь бьет фонтаном), наложите жгут выше раны и запишите время наложения."),
@@ -24,14 +24,18 @@ struct CheckListView: View {
     @State private var startDate = Date()
     private let cycleDuration = 5.0
     
+    // Цвет кнопки, зависящий от того, включен SOS или нет
+    private var sosColor: Color {
+        sosManager.isBroadcasting ? Color.red : Color(red: 0.2, green: 0.8, blue: 0.5)
+    }
+    
     var body: some View {
         ZStack {
-            // Глубокий темный фон
             Color(red: 0.07, green: 0.07, blue: 0.07)
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ВЕРХНЯЯ ПАНЕЛЬ (Хедер)
+                // ВЕРХНЯЯ ПАНЕЛЬ
                 HStack {
                     Button(action: { /* Настройки */ }) {
                         Image(systemName: "gearshape.fill")
@@ -41,13 +45,11 @@ struct CheckListView: View {
                     
                     Spacer()
                     
-                    // ИСПРАВЛЕНО: Превратили иконку колокольчика в кнопку с экшеном и динамическим цветом
                     Button(action: {
                         showNotifications = true
                     }) {
                         Image(systemName: "bell.fill")
                             .font(.system(size: 22))
-                            // Подсвечиваем зеленым, если есть активные запросы, иначе — тусклый
                             .foregroundColor(viewModel.incomingRequests.isEmpty ? .white.opacity(0.4) : Color(red: 0.2, green: 0.8, blue: 0.5))
                     }
                 }
@@ -63,18 +65,22 @@ struct CheckListView: View {
                         pulsingRing(elapsed: elapsed, offset: cycleDuration / 3)
                         pulsingRing(elapsed: elapsed, offset: cycleDuration * 2 / 3)
                         
-                        // Основной контур кнопки — неподвижный, "источник" лучей
                         Circle()
-                            .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
+                            .stroke(sosColor, lineWidth: 2)
                             .frame(width: 200, height: 200)
                         
                         Button(action: {
-                            print("SOS Activated")
+                            // Включаем или выключаем Bluetooth-трансляцию
+                            if sosManager.isBroadcasting {
+                                sosManager.stopSOS()
+                            } else {
+                                sosManager.triggerSOS()
+                            }
                         }) {
-                            Text("SOS")
-                                .font(.system(size: 54, weight: .bold, design: .rounded))
-                                .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
-                                .shadow(color: Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.5), radius: 15)
+                            Text(sosManager.isBroadcasting ? "ОТМЕНА" : "SOS")
+                                .font(.system(size: sosManager.isBroadcasting ? 34 : 54, weight: .bold, design: .rounded))
+                                .foregroundColor(sosColor)
+                                .shadow(color: sosColor.opacity(0.5), radius: 15)
                         }
                     }
                 }
@@ -82,7 +88,7 @@ struct CheckListView: View {
                 .padding(.top, 30)
                 .padding(.bottom, 30)
                 
-                // БЛОК ИНСТРУКЦИЙ (Выровненный и ровный)
+                // БЛОК ИНСТРУКЦИЙ
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Инструкции по выживанию")
                         .font(.system(size: 14, weight: .semibold))
@@ -125,25 +131,14 @@ struct CheckListView: View {
                 .frame(maxHeight: .infinity)
             }
         }
-        // ИСПРАВЛЕНО: Добавлен модальный лист для открытия экрана уведомлений
         .sheet(isPresented: $showNotifications) {
             NotificationsView()
-                .environmentObject(viewModel) // Обязательно делимся вью-моделью с экраном уведомлений
+                .environmentObject(viewModel)
         }
     }
 }
 
-// MARK: - Превью с фейковыми данными
-#Preview {
-    let mockViewModel = AuthViewModel()
-    mockViewModel.incomingRequests = [
-        ["fromUsername": "Arman", "fromID": "555", "id": "req2"]
-    ]
-    
-    return CheckListView()
-        .environmentObject(mockViewModel)
-}
-
+// Вспомогательная функция для пульсации
 private extension CheckListView {
     func pulsingRing(elapsed: TimeInterval, offset: TimeInterval) -> some View {
         var t = (elapsed - offset).truncatingRemainder(dividingBy: cycleDuration)
@@ -156,9 +151,16 @@ private extension CheckListView {
         let opacity = 0.6 * (1 - eased)
         
         return Circle()
-            .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.6), lineWidth: 2)
+            .stroke(sosColor.opacity(0.6), lineWidth: 2)
             .frame(width: 200, height: 200)
             .scaleEffect(scale)
             .opacity(opacity)
     }
+}
+
+// MARK: - Превью
+#Preview {
+    CheckListView()
+        .environmentObject(AuthViewModel())
+        .environmentObject(AutoSOSManager.shared)
 }

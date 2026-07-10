@@ -18,11 +18,15 @@ struct CordApp: App {
     // Создаем экземпляр модели авторизации для всего приложения
     @StateObject private var authViewModel = AuthViewModel()
     
+    // 👇 ДОБАВЛЕНО: Запускаем наш автоматический Bluetooth-менеджер при старте
+    @StateObject private var sosManager = AutoSOSManager.shared
+    
     var body: some Scene {
         WindowGroup {
             // Главным экраном ВСЕГДА должен быть ContentView
             ContentView()
-                .environmentObject(authViewModel) // Пробрасываем модель во все дочерние View
+                .environmentObject(authViewModel) // Пробрасываем модель авторизации
+                .environmentObject(sosManager)    // 👇 ДОБАВЛЕНО: Пробрасываем Bluetooth-менеджер
         }
     }
 }

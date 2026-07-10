@@ -15,7 +15,7 @@ struct ContentView: View {
                     Image("logo")
                         .resizable()
                         .scaledToFit()
-                        .frame(width: 220, height: 220) // Увеличили логотип для объема
+                        .frame(width: 220, height: 220)
                 }
                 
             case .authenticated:
@@ -26,6 +26,7 @@ struct ContentView: View {
                     StoreView()
                         .tabItem { Label("Магазин", systemImage: "cart.fill") }
                     
+                    // Вот ваш экран SOS
                     CheckListView()
                         .tabItem { Label("SOS", systemImage: "bolt.shield.fill") }
                     
@@ -46,7 +47,9 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.3), value: viewModel.authState)
     }
 }
+
 #Preview {
     ContentView()
         .environmentObject(AuthViewModel())
+        .environmentObject(AutoSOSManager.shared) // <- ДОБАВИТЬ ТОЛЬКО ЭТУ СТРОКУ ДЛЯ ПРЕВЬЮ
 }
