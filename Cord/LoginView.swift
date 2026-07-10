@@ -19,7 +19,7 @@ struct LoginView: View {
                             .scaledToFit()
                             .frame(width: 200, height: 200)
                         
-                        Text("Добро пожаловать обратно")
+                        Text("С возвращением!")
                             .font(.subheadline)
                             .foregroundColor(.gray)
                     }
@@ -81,7 +81,7 @@ struct LoginView: View {
                     // Кнопка перехода на регистрацию
                     Button(action: { showRegistration = true }) {
                         VStack(spacing: 4) {
-                            Text("У вас нет своего аккаунта?").font(.system(size: 13)).foregroundColor(.gray)
+                            Text("Еще не с нами?").font(.system(size: 13)).foregroundColor(.gray)
                             Text("Создать Аккаунт").font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
                         }
                     }
