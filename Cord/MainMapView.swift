@@ -177,7 +177,7 @@ struct MainMapView: View {
                 Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403)),
                 Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216)),
                 
-                // --- ТУРИСТИЧЕСКАЯ ЗОНА 2 ---
+                // ТУР ЗОНА 2
                 Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274), imageName: "tourist_place")
     ]
     
