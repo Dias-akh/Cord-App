@@ -24,6 +24,9 @@ class AuthViewModel: ObservableObject {
     
     @Published var errorMessage = ""
     
+    // ДОБАВЛЕНО: Массив для хранения товаров/услуг из БД
+    @Published var marketplaceItems: [MarketplaceItem] = []
+    
     // Переключаем логику на новое состояние (по умолчанию — проверка)
     @Published var authState: AuthState = .checking
     
@@ -37,22 +40,18 @@ class AuthViewModel: ObservableObject {
     @Published var friendsList: [FriendModel] = []
     
     // 1. Возвращает реальное количество покоренных вершин для вывода в карточке
-        var conqueredPeaksCount: Int {
-            let peaks = currentUserData?["conqueredPeaks"] as? [String] ?? []
-            return peaks.count
-        }
+    var conqueredPeaksCount: Int {
+        let peaks = currentUserData?["conqueredPeaks"] as? [String] ?? []
+        return peaks.count
+    }
         
-        // 2. Генерирует массив точек для графика на основе количества вершин.
-        // Пока у нас нет дат покорения в БД, мы делаем плавный красивый график, стремящийся к итоговому числу.
-        var peakStatisticsData: [Double] {
-            let total = Double(conqueredPeaksCount)
-            guard total > 0 else { return [0, 0, 0, 0] } // Если вершин нет, график лежит на нуле
-            
-            // Массив из 4 точек для красивой кривой, которая завершается текущим максимумом
-            return [total * 0.2, total * 0.4, total * 0.7, total]
-        }
+    // 2. Генерирует массив точек для графика на основе количества вершин.
+    var peakStatisticsData: [Double] {
+        let total = Double(conqueredPeaksCount)
+        guard total > 0 else { return [0, 0, 0, 0] }
+        return [total * 0.2, total * 0.4, total * 0.7, total]
+    }
     
-    // Оставляем вычисляемое свойство для обратной совместимости, если потребуется
     var isFullyRegistered: Bool {
         get { authState == .authenticated }
         set { authState = newValue ? .authenticated : .unauthenticated }
@@ -60,27 +59,30 @@ class AuthViewModel: ObservableObject {
     
     private let db = Firestore.firestore()
     private var authListenerHandle: AuthStateDidChangeListenerHandle?
-    private var currentUserListener: ListenerRegistration? // Живой слушатель профиля
+    private var currentUserListener: ListenerRegistration?
     private var requestsListener: ListenerRegistration?
-    private var friendsListener: ListenerRegistration?     // Живой слушатель статуса друзей
+    private var friendsListener: ListenerRegistration?
     
-    // Внутренний кэш для отслеживания изменений в списке друзей и предотвращения deadlock
+    // ДОБАВЛЕНО: Управление слушателем маркетплейса
+    private var marketplaceListener: ListenerRegistration?
+    
+    // Внутренний кэш для отслеживания изменений в списке друзей
     private var lastObservedFriendsList: [String] = []
     
-    // MARK: - Инициализатор (Автоматическая проверка сессии)
+    // MARK: - Инициализатор
     init() {
         self.authListenerHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             guard let self = self else { return }
             
             if let user = user {
-                // Пользователь авторизован в Firebase Auth — запускаем живое слушание профиля
                 self.listenToCurrentUserProfile(uid: user.uid)
+                self.fetchMarketplaceItems() // ДОБАВЛЕНО: Загружаем маркетплейс при входе
             } else {
-                // Сессии нет, сбрасываем данные и очищаем всё
                 DispatchQueue.main.async {
                     self.cleanAllListeners()
                     self.currentUserData = nil
                     self.friendsList = []
+                    self.marketplaceItems = [] // ДОБАВЛЕНО: Очищаем маркетплейс при выходе
                     self.lastObservedFriendsList = []
                     self.authState = .unauthenticated
                 }
@@ -99,9 +101,32 @@ class AuthViewModel: ObservableObject {
         currentUserListener?.remove()
         requestsListener?.remove()
         friendsListener?.remove()
+        marketplaceListener?.remove() // ДОБАВЛЕНО: Останавливаем прослушивание
     }
     
-    // MARK: - Слушатель профиля текущего пользователя в реальном времени
+    // MARK: - ДОБАВЛЕНО: Загрузка Маркетплейса
+    func fetchMarketplaceItems() {
+        marketplaceListener?.remove()
+        
+        marketplaceListener = db.collection("marketplace_items").addSnapshotListener { [weak self] snapshot, error in
+            guard let self = self else { return }
+            
+            if let error = error {
+                print("Ошибка загрузки маркетплейса: \(error.localizedDescription)")
+                return
+            }
+            
+            guard let documents = snapshot?.documents else { return }
+            
+            DispatchQueue.main.async {
+                self.marketplaceItems = documents.compactMap { doc in
+                    try? doc.data(as: MarketplaceItem.self)
+                }
+            }
+        }
+    }
+    
+    // MARK: - Слушатель профиля
     private func listenToCurrentUserProfile(uid: String) {
         currentUserListener?.remove()
         
@@ -128,15 +153,12 @@ class AuthViewModel: ObservableObject {
                 self.currentUserData = data
                 self.authState = .authenticated
                 
-                // Проставляем статус онлайн, если он равен false в БД
                 if let currentOnline = data["isOnline"] as? Bool, !currentOnline {
                     self.setUserOnlineStatus(uid: uid, isOnline: true)
                 }
                 
-                // Слушатель запросов безопасен, вызываем его напрямую
                 self.listenToFriendRequests()
                 
-                // ЗАЩИТА ОТ БЕСКОНЕЧНОГО ЦИКЛА: Вызываем fetchFriendsDetails только если изменился сам состав друзей
                 let newFriendsIDs = data["friends"] as? [String] ?? []
                 if newFriendsIDs != self.lastObservedFriendsList {
                     self.lastObservedFriendsList = newFriendsIDs
@@ -146,7 +168,7 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Регистрация нового пользователя
+    // MARK: - Регистрация
     func register() {
         guard !email.isEmpty, !password.isEmpty, !username.isEmpty else {
             self.errorMessage = "Заполните все поля"
@@ -200,7 +222,7 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Вход существующего пользователя
+    // MARK: - Вход
     func login() {
         guard !email.isEmpty, !password.isEmpty else {
             self.errorMessage = "Заполните email и пароль"
@@ -215,7 +237,7 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Выход из аккаунта
+    // MARK: - Выход
     func signOut() {
         guard let currentUID = Auth.auth().currentUser?.uid else { return }
         
@@ -227,6 +249,7 @@ class AuthViewModel: ObservableObject {
                 self.cleanAllListeners()
                 self.currentUserData = nil
                 self.friendsList = []
+                self.marketplaceItems = [] // ДОБАВЛЕНО
                 self.lastObservedFriendsList = []
                 self.authState = .unauthenticated
                 self.email = ""
@@ -239,7 +262,7 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Живой слушатель деталей и статуса друзей через системный ID
+    // MARK: - Друзья
     func fetchFriendsDetails() {
         let friendsUIDs = self.lastObservedFriendsList
         
@@ -264,7 +287,7 @@ class AuthViewModel: ObservableObject {
                 
                 let loadedFriends = documents.map { doc -> FriendModel in
                     let data = doc.data()
-                    let uid = doc.documentID // ID документа — гарантированный UID пользователя
+                    let uid = doc.documentID
                     let name = data["username"] as? String ?? "Без имени"
                     let online = data["isOnline"] as? Bool ?? false
                     
@@ -272,20 +295,17 @@ class AuthViewModel: ObservableObject {
                 }
                 
                 DispatchQueue.main.async {
-                    // Сортируем список по алфавиту, чтобы ячейки не менялись местами при обновлении статуса сети
                     self.friendsList = loadedFriends.sorted(by: { $0.username < $1.username })
                 }
             }
     }
     
-    // Вспомогательный метод изменения статуса присутствия текущего юзера
     private func setUserOnlineStatus(uid: String, isOnline: Bool) {
         db.collection("users").document(uid).updateData(["isOnline": isOnline]) { error in
             if let error = error { print("Не удалось обновить статус сети: \(error.localizedDescription)") }
         }
     }
     
-    // MARK: - Отправка запроса в друзья по username
     func sendFriendRequest(to targetUsername: String, completion: @escaping (Bool, String) -> Void) {
         let cleanedUsername = targetUsername.trimmingCharacters(in: .whitespacesAndNewlines)
         
@@ -356,7 +376,6 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Слушатель входящих запросов в реальном времени
     func listenToFriendRequests() {
         guard let currentUID = Auth.auth().currentUser?.uid else { return }
         
@@ -390,7 +409,6 @@ class AuthViewModel: ObservableObject {
         incomingRequests = []
     }
     
-    // MARK: - Принятие запроса в друзья
     func acceptFriendRequest(request: [String: Any], completion: @escaping (Bool, String) -> Void) {
         guard let requestID = request["id"] as? String,
               let fromUID = request["fromID"] as? String,
@@ -419,7 +437,6 @@ class AuthViewModel: ObservableObject {
         }
     }
     
-    // MARK: - Отклонение запроса в друзья
     func rejectFriendRequest(request: [String: Any]) {
         guard let requestID = request["id"] as? String else { return }
         

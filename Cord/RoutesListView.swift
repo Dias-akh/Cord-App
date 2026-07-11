@@ -1,18 +1,11 @@
 import SwiftUI
 
-// Модель данных
-struct MarketplaceItem: Identifiable {
-    let id = UUID()
-    let name: String
-    let price: String
-    let imageName: String
-    let rating: Double
-    let type: ItemType
-}
+
 
 enum ItemType { case tour, gear }
 
 struct StoreView: View {
+    @ObservedObject var viewModel: AuthViewModel
     @State private var selectedTab: ItemType = .tour
     @State private var searchText = ""
     
@@ -20,21 +13,21 @@ struct StoreView: View {
     @Namespace private var activeTabNamespace
     
     let items = [
-        // ТУРЫ (Услуги)
-        MarketplaceItem(name: "Б. Алматинский Пик", price: "9 500 ₸", imageName: "mountain.2.fill", rating: 4.8, type: .tour),
-        MarketplaceItem(name: "Пик Советов (4317м)", price: "25 000 ₸", imageName: "terrain.fill", rating: 5.0, type: .tour),
-        MarketplaceItem(name: "Көк Жайлау", price: "5 000 ₸", imageName: "figure.hiking", rating: 4.7, type: .tour),
-        
-        // ОБОРУДОВАНИЕ
-        MarketplaceItem(name: "Штурмовой рюкзак 45L", price: "45 000 ₸", imageName: "backpack.fill", rating: 4.9, type: .gear),
-        MarketplaceItem(name: "Спутниковый трекер", price: "120 000 ₸", imageName: "antenna.radiowaves.left.and.right", rating: 5.0, type: .gear),
-        MarketplaceItem(name: "Мембранная куртка Pro", price: "85 000 ₸", imageName: "tshirt.fill", rating: 4.8, type: .gear)
-    ]
+            // ТУРЫ (Услуги) - category: "tour"
+            MarketplaceItem(id: "1", name: "Б. Алматинский Пик", category: "tour", price: 9500, rating: 4.8, imageURL: "mountain.2.fill"),
+            MarketplaceItem(id: "2", name: "Пик Советов (4317м)", category: "tour", price: 12000, rating: 4.9, imageURL: "map.fill"),
+            MarketplaceItem(id: "3", name: "Көк Жайлау", category: "tour", price: 5000, rating: 4.7, imageURL: "leaf.fill"),
+            
+            // ОБОРУДОВАНИЕ - category: "gear"
+            MarketplaceItem(id: "4", name: "Штурмовой рюкзак 45L", category: "gear", price: 45000, rating: 4.8, imageURL: "backpack.fill"),
+            MarketplaceItem(id: "5", name: "Спутниковый трекер", category: "gear", price: 120000, rating: 5.0, imageURL: "antenna.radiowaves.left.and.right"),
+            MarketplaceItem(id: "6", name: "Мембранная куртка Pro", category: "gear", price: 85000, rating: 4.9, imageURL: "tshirt.fill")
+        ]
     
     var filteredItems: [MarketplaceItem] {
-        items.filter { item in
-            item.type == selectedTab &&
-            (searchText.isEmpty || item.name.localizedCaseInsensitiveContains(searchText))
+        // Теперь фильтруем данные, которые пришли из Firebase (через viewModel)
+        viewModel.marketplaceItems.filter { item in
+            item.category == (selectedTab == .tour ? "tour" : "gear")
         }
     }
     
@@ -102,6 +95,9 @@ struct StoreView: View {
                 .scrollDismissesKeyboard(.interactively) // ИСПРАВЛЕНИЕ: Плавное скрытие клавиатуры при скролле списка
             }
         }
+        .onAppear {
+                viewModel.fetchMarketplaceItems() // Вызываем загрузку из БД
+        }
         // ИСПРАВЛЕНИЕ: Скрытие клавиатуры при тапе на свободную область
         .contentShape(Rectangle())
         .onTapGesture {
@@ -156,7 +152,7 @@ struct MarketCard: View {
                             .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.3), lineWidth: 1)
                     )
                 
-                Image(systemName: item.imageName)
+                Image(systemName: item.imageURL)
                     .font(.system(size: 24))
                     .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
             }
@@ -167,7 +163,7 @@ struct MarketCard: View {
                     .foregroundColor(.white)
                 
                 HStack {
-                    Text(item.price)
+                    Text("\(item.price) ₸")
                         .font(.system(size: 16))
                         .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                     
@@ -198,5 +194,6 @@ struct MarketCard: View {
 }
 
 #Preview {
-    StoreView()
+    // Передаем экземпляр модели в конструктор
+    StoreView(viewModel: AuthViewModel())
 }
