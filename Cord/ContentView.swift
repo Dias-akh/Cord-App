@@ -23,7 +23,7 @@ struct ContentView: View {
                     MainMapView()
                         .tabItem { Label("Карта", systemImage: "map.fill") }
                     
-                    StoreView()
+                    StoreView(viewModel: viewModel)
                         .tabItem { Label("Магазин", systemImage: "cart.fill") }
                     
                     // Вот ваш экран SOS
