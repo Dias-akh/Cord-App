@@ -8,32 +8,36 @@ struct ProfileView: View {
     @State private var showNotifications = false
     @State private var showFriendsScreen = false // Состояние для открытия экрана друзей
     
+    @State private var showSettings = false
+    
     var body: some View {
         ZStack {
             // ФОН
             Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // 1. ВЕРХНЯЯ ПАНЕЛЬ
+                // 1. ВЕРХНЯЯ ПАНЕЛЬ (Полностью идентична панели на экране SOS)
                 HStack {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 20))
-                        .foregroundColor(.white.opacity(0.3))
+                    Button(action: {
+                        showSettings = true
+                    }) {
+                        Image(systemName: "gearshape.fill")
+                            .font(.system(size: 22))
+                            .foregroundColor(.white.opacity(0.4))
+                    }
                     
                     Spacer()
                     
-                    // Превратили иконку колокольчика в кнопку действия
                     Button(action: {
                         showNotifications = true
                     }) {
                         Image(systemName: "bell.fill")
-                            .font(.system(size: 20))
-                            // Если есть уведомления, подсвечиваем зеленым, иначе — приглушенный
-                            .foregroundColor(viewModel.incomingRequests.isEmpty ? .white.opacity(0.3) : Color(red: 0.2, green: 0.8, blue: 0.5))
+                            .font(.system(size: 22))
+                            .foregroundColor(viewModel.incomingRequests.isEmpty ? .white.opacity(0.4) : Color(red: 0.2, green: 0.8, blue: 0.5))
                     }
                 }
                 .padding(.horizontal, 25)
-                .padding(.top, 10)
+                .padding(.top, 20)
                 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 25) {
@@ -169,6 +173,10 @@ struct ProfileView: View {
             FriendsView()
                 .environmentObject(viewModel)
         }
+        .sheet(isPresented: $showSettings) { 
+                    AccountSettingsView()
+                        .environmentObject(viewModel)
+                }
     }
 }
 
