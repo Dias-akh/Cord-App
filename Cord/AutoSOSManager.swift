@@ -35,9 +35,13 @@ class AutoSOSManager: NSObject, ObservableObject {
         peripheralManager = CBPeripheralManager(delegate: self, queue: nil)
     }
     
+    
     // MARK: - Управление сигналом SOS типо Раздачи
     func triggerSOS() {
-        guard peripheralManager.state == .poweredOn else { return }
+        guard peripheralManager.state == .poweredOn else {
+            print("Bluetooth peripheral не готов, состояние: \(peripheralManager.state.rawValue)")
+            return
+        }
         
         locationManager.startUpdatingLocation() // Начинаем искать свои координаты
         
@@ -48,7 +52,7 @@ class AutoSOSManager: NSObject, ObservableObject {
         peripheralManager.startAdvertising(advertisementData)
         
         isBroadcasting = true
-        print("🚨 Трансляция сигнала SOS и координат начата")
+        print("Трансляция сигнала SOS и координат начата")
     }
     
     func stopSOS() {
@@ -56,7 +60,7 @@ class AutoSOSManager: NSObject, ObservableObject {
         locationManager.stopUpdatingLocation()
         
         isBroadcasting = false
-        print("✅ Трансляция SOS остановлена")
+        print(" Трансляция SOS остановлена")
     }
     
     // MARK: - Настройка GPS
@@ -82,10 +86,10 @@ class AutoSOSManager: NSObject, ObservableObject {
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
-    
+   
     // MARK: - Firebase (Отправка данных)
     private func uploadToInternet(coordinates: String, senderId: String) {
-        print("🌐 Пытаюсь отправить в сеть данные от \(senderId). Координаты: \(coordinates)")
+        print(" Пытаюсь отправить в сеть данные от \(senderId). Координаты: \(coordinates)")
         
         let db = Firestore.firestore()
         
@@ -94,7 +98,7 @@ class AutoSOSManager: NSObject, ObservableObject {
         guard coordsArray.count == 2,
               let lat = Double(coordsArray[0]),
               let lon = Double(coordsArray[1]) else {
-            print("❌ Ошибка парсинга координат")
+            print(" Ошибка парсинга координат")
             return
         }
         
@@ -111,9 +115,9 @@ class AutoSOSManager: NSObject, ObservableObject {
         // Отправка в Firestore
         db.collection("sos_signals").addDocument(data: sosData) { error in
             if let error = error {
-                print("❌ Ошибка отправки в Firebase: \(error.localizedDescription)")
+                print("Ошибка отправки в Firebase: \(error.localizedDescription)")
             } else {
-                print("✅ ДАННЫЕ УСПЕШНО ДОСТАВЛЕНЫ В FIREBASE!")
+                print(" ДАННЫЕ УСПЕШНО ДОСТАВЛЕНЫ В FIREBASE!")
             }
         }
     }
@@ -141,6 +145,13 @@ extension AutoSOSManager: CBPeripheralManagerDelegate {
             peripheralManager.add(service)
         }
     }
+    func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+            if let error = error {
+                print(" Не удалось добавить сервис: \(error.localizedDescription)")
+            } else {
+                print(" Сервис успешно зарегистрирован")
+            }
+        }
     
     func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
         if request.characteristic.uuid == locationCharUUID {
@@ -174,6 +185,7 @@ extension AutoSOSManager: CBCentralManagerDelegate, CBPeripheralDelegate {
                 self.recentlyDiscovered.remove(deviceId)
             }
         }
+        guard peripheral.state == .disconnected else { return }
         
         // Подключаемся, чтобы забрать координаты
         activePeripherals[peripheral.identifier] = peripheral
@@ -184,7 +196,10 @@ extension AutoSOSManager: CBCentralManagerDelegate, CBPeripheralDelegate {
         peripheral.delegate = self
         peripheral.discoverServices([sosServiceUUID])
     }
-    
+    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        print("Не удалось подключиться к \(peripheral.identifier): \(error?.localizedDescription ?? "неизвестная ошибка")")
+        activePeripherals.removeValue(forKey: peripheral.identifier)
+    }
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         if let service = peripheral.services?.first(where: { $0.uuid == sosServiceUUID }) {
             peripheral.discoverCharacteristics([locationCharUUID], for: service)
@@ -215,5 +230,12 @@ extension AutoSOSManager: CBCentralManagerDelegate, CBPeripheralDelegate {
     
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         activePeripherals.removeValue(forKey: peripheral.identifier)
+    }
+}
+extension AutoSOSManager: UNUserNotificationCenterDelegate {
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                 willPresent notification: UNNotification,
+                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound, .badge])
     }
 }
