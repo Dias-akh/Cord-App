@@ -14,6 +14,8 @@ struct CheckListView: View {
     
     @State private var showNotifications = false
     
+    @State private var showSettings = false
+    
     let instructions = [
         SOSInstruction(title: "Вывих или растяжение", content: "Обеспечьте полный покой пострадавшей конечности. Приложите холод на 15-20 минут. Наложите фиксирующую повязку, но не перетягивайте слишком сильно."),
         SOSInstruction(title: "Сильное кровотечение", content: "Наложите давящую повязку. Если кровотечение артериальное (алая кровь бьет фонтаном), наложите жгут выше раны и запишите время наложения."),
@@ -37,7 +39,9 @@ struct CheckListView: View {
             VStack(spacing: 0) {
                 // ВЕРХНЯЯ ПАНЕЛЬ
                 HStack {
-                    Button(action: { /* Настройки */ }) {
+                    Button(action: {
+                        showSettings = true
+                    }) {
                         Image(systemName: "gearshape.fill")
                             .font(.system(size: 22))
                             .foregroundColor(.white.opacity(0.4))
@@ -135,6 +139,10 @@ struct CheckListView: View {
             NotificationsView()
                 .environmentObject(viewModel)
         }
+        .sheet(isPresented: $showSettings) {
+                    AccountSettingsView()
+                        .environmentObject(viewModel)
+                }
     }
 }
 
