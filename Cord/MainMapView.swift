@@ -11,7 +11,8 @@ struct Peak: Identifiable {
     let id = UUID()
     let name: String
     let coordinate: CLLocationCoordinate2D
-    var imageName: String = "peak_logo" // Картинка по умолчанию
+    let imageName: String
+//    var imageName: String = "peak_logo" // Картинка по умолчанию
 }
 
 struct WeatherResponse: Decodable {
@@ -141,44 +142,63 @@ struct MainMapView: View {
     @State private var selectedPeak: Peak? = nil
     
     private let peaks = [
-        Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492)),
-        Peak(name: "Пик Панорама 3260 м", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685)),
-        Peak(name: "Пик Талгар 5017 м", coordinate: CLLocationCoordinate2D(latitude: 43.120223, longitude: 77.339683)),
-        Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696)),
-        Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201)),
-        Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084)),
-        Peak(name: "Вершина Комсомол 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247)),
-                Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765)),
-                Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731)),
-                Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314)),
-                Peak(name: "Вершина Школьник 3800 м", coordinate: CLLocationCoordinate2D(latitude: 43.102170, longitude: 77.102791)),
-                Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137)),
-                Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199)),
-                Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911)),
+        Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), imageName: "peak_logo"),
+        Peak(name: "Пик Панорама 3260 м", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685), imageName: "peak_logo"),
+        Peak(name: "Пик Талгар 5017 м", coordinate: CLLocationCoordinate2D(latitude: 43.120223, longitude: 77.339683),imageName: "elite_peak"),
+        Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696),imageName: "elite_peak"),
+        Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201),imageName: "peak_logo"),
+        Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084), imageName: "peak_logo"),
+        Peak(name: "Вершина Комсомол 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247),imageName: "elite_peak"),
+                Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765),imageName: "elite_peak"),
+                Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731),imageName: "elite_peak"),
+                Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314),imageName: "elite_peak"),
+                Peak(name: "Вершина Школьник 3800 м", coordinate: CLLocationCoordinate2D(latitude: 43.102170, longitude: 77.102791),imageName: "elite_peak"),
+                Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137), imageName: "peak_logo"),
+                Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199), imageName: "peak_logo"),
+                Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911),imageName: "elite_peak"),
                 
                 // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
-                Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "tourist_place"),
+                Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
+        Peak(name: "Гора Еловая 2330 м", coordinate: CLLocationCoordinate2D(latitude: 43.168261, longitude: 77.097995),imageName: "girly_peaks"),
+        Peak(name: "Гора Мохнатка 2280 м", coordinate: CLLocationCoordinate2D(latitude: 43.149821, longitude: 77.050499),imageName: "girly_peaks"),
+                Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730),imageName: "girly_peaks"),
+                Peak(name: "Пик Башута 3355 м", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955),imageName: "peak_logo"),
+        Peak(name: "Пик Треугольник 3673 м", coordinate: CLLocationCoordinate2D(latitude: 43.020549, longitude: 77.016649),imageName: "peak_logo"),
+                Peak(name: "Гора Смотровая 2350 м", coordinate: CLLocationCoordinate2D(latitude: 43.118188, longitude: 76.961237),imageName: "girly_peaks"),
+                Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732),imageName: "peak_logo"),
+                Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642),imageName: "peak_logo"),
+                Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231),imageName: "elite_peak"),
+                Peak(name: "Пик Марьяшева 4000 м", coordinate: CLLocationCoordinate2D(latitude: 43.026173, longitude: 76.874771),imageName: "elite_peak"),
+                Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664),imageName: "elite_peak"),
+                Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732),imageName: "elite_peak"),
+                Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326),imageName: "elite_peak"),
+                Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789),imageName: "elite_peak"),
+                Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577),imageName: "elite_peak"),
+                Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731),imageName: "elite_peak"),
+                Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883),imageName: "elite_peak"),
+                Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793),imageName: "elite_peak"),
+                Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094),imageName: "peak_logo"),
+                Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403),imageName: "elite_peak"),
+                Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216),imageName: "girly_peaks"),
+        Peak(name: "Вершина Виктора Цоя 3781 м", coordinate: CLLocationCoordinate2D(latitude: 43.002500, longitude: 76.729167),imageName: "peak_logo"),
                 
-                Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730)),
-                Peak(name: "Пик Башута 3355 м", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955)),
-                Peak(name: "Гора Смотровая 2350 м", coordinate: CLLocationCoordinate2D(latitude: 43.118188, longitude: 76.961237)),
-                Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732)),
-                Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642)),
-                Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231)),
-                Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664)),
-                Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732)),
-                Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326)),
-                Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789)),
-                Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577)),
-                Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731)),
-                Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883)),
-                Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793)),
-                Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094)),
-                Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403)),
-                Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216)),
-                
+                Peak(name: "Большое Алматинское Озеро", coordinate: CLLocationCoordinate2D(latitude: 43.0561152, longitude: 76.979324),imageName: "wata"),
+                Peak(name: "Ледник Туюк-Су 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.059880, longitude: 77.082247),imageName: "lednik"),
+                Peak(name: "Ледник Богдановича (3374-4376)м", coordinate: CLLocationCoordinate2D(latitude: 43.089327, longitude: 77.103616),imageName: "lednik"),
+                Peak(name: "Ледник Абая 3745 м", coordinate: CLLocationCoordinate2D(latitude: 43.090833, longitude: 77.099722),imageName: "lednik"),
+                Peak(name: "Верхний Бутаковский Водопад", coordinate: CLLocationCoordinate2D(latitude: 43.156124, longitude: 77.120619),imageName: "wata"),
+                Peak(name: "Водопад Весенний", coordinate: CLLocationCoordinate2D(latitude: 43.121929, longitude: 77.010361),imageName: "wata"),
+                Peak(name: "Черный Водопад 2700 м", coordinate: CLLocationCoordinate2D(latitude: 43.105423, longitude: 77.069775),imageName: "wata"),
+                Peak(name: "Водопад Шукур", coordinate: CLLocationCoordinate2D(latitude: 43.060433, longitude: 77.000419),imageName: "wata"),
+                Peak(name: "Водопад Батарейка", coordinate: CLLocationCoordinate2D(latitude: 43.140245, longitude: 77.008588),imageName: "wata"),
+                Peak(name: "Водопад Алатас 2011 м", coordinate: CLLocationCoordinate2D(latitude: 43.151599, longitude: 77.078184),imageName: "wata"),
+                Peak(name: "Водопад Девичьи Слезы 1900 м", coordinate: CLLocationCoordinate2D(latitude: 43.082026, longitude: 77.908375),imageName: "wata"),
+                Peak(name: "Водопад Медвежий 1520 м", coordinate: CLLocationCoordinate2D(latitude: 43.281239, longitude: 77.715315),imageName: "wata"),
+                Peak(name: "Водопады Горельник", coordinate: CLLocationCoordinate2D(latitude: 43.120472, longitude: 77.053868),imageName: "wata"),
+        Peak(name: "Водопад Хоббитов", coordinate: CLLocationCoordinate2D(latitude: 43.076451, longitude: 76.983309),imageName: "wata"),
+        
                 // ТУР ЗОНА 2
-                Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274), imageName: "tourist_place")
+                Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
     ]
     
     var filteredPeaks: [Peak] {
