@@ -7,12 +7,33 @@ import Combine
 // 1. МОДЕЛИ ДАННЫХ
 // ==========================================
 
+// Уровень важности пика — определяет, насколько "живучим" он будет
+// при отдалении камеры (кто кого перекрывает) и насколько крупной
+// будет его иконка/подпись.
+enum PeakTier: Int {
+    case major = 2   // Топовые вершины — видны почти всегда, иконки крупнее
+    case medium = 1  // Всё остальное: обычные пики, водопады, ледники, холмы
+}
+
 struct Peak: Identifiable {
     let id = UUID()
     let name: String
     let coordinate: CLLocationCoordinate2D
     let imageName: String
 //    var imageName: String = "peak_logo" // Картинка по умолчанию
+}
+
+extension Peak {
+    // Важность выводим из imageName, ничего в данных менять не нужно.
+    // При желании можно переопределить вручную для конкретных пиков.
+    var tier: PeakTier {
+        switch imageName {
+        case "elite_peak":
+            return .major
+        default: // peak_logo, wata, lednik, girly_peaks и т.п. — один уровень
+            return .medium
+        }
+    }
 }
 
 struct WeatherResponse: Decodable {
@@ -42,10 +63,6 @@ struct DailyForecast: Identifiable {
 }
 
 // ==========================================
-// 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ
-// ==========================================
-
-// ==========================================
 // 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ (Обновлено для Swift 6)
 // ==========================================
 
@@ -62,13 +79,9 @@ class WeatherManager: ObservableObject {
         
         guard let url = URL(string: urlString) else { return }
         
-        // Запускаем современную асинхронную задачу (Task автоматически наследует @MainActor)
         Task {
             do {
-                // Ждем загрузку данных без всяких замыканий (closures)
                 let (data, _) = try await URLSession.shared.data(from: url)
-                
-                // Декодируем и обновляем UI — всё это теперь безопасно происходит в главном потоке
                 let decodedData = try JSONDecoder().decode(WeatherResponse.self, from: data)
                 self.parseWeatherData(decodedData)
                 self.isLoading = false
@@ -206,15 +219,76 @@ struct MainMapView: View {
         return peaks.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
     
+    // ==========================================
+    // ЛОГИКА ПРОРЕЖИВАНИЯ ПИКОВ ПРИ ОТДАЛЕНИИ
+    // ==========================================
+    
+    // Расстояние камеры, начиная с которого показываем АБСОЛЮТНО все пики
+    // (при приближении ближе этого порога — сливаний уже не будет).
+    private let showAllPeaksDistance: Double = 15000
+    
+    // Расстояние, дальше которого показываем только самые важные (major) пики.
+    private let showOnlyMajorDistance: Double = 90000
+    
+    // Пики, которые сейчас должны быть отрисованы на карте,
+    // с учётом текущего расстояния камеры.
+    private var visiblePeaks: [Peak] {
+        // Близко — видно всех, скоплений не будет
+        if cameraDistance <= showAllPeaksDistance {
+            return peaks
+        }
+        
+        // Радиус "конфликта" в градусах координат: растёт по мере отдаления камеры,
+        // поэтому чем дальше камера — тем более крупные группы пиков схлопываются
+        // в один видимый (самый важный в группе).
+        let progress = min(1.0, (cameraDistance - showAllPeaksDistance) / (showOnlyMajorDistance - showAllPeaksDistance))
+        let collisionRadius = 0.004 + progress * 0.05 // от ~450м до ~5.5км в приведении к градусам
+        
+        // Сортируем: важные пики (major) обрабатываем первыми, чтобы они
+        // "забирали" территорию раньше и скрывали соседние менее важные пики.
+        let sortedByPriority = peaks.sorted { lhs, rhs in
+            if lhs.tier.rawValue != rhs.tier.rawValue {
+                return lhs.tier.rawValue > rhs.tier.rawValue
+            }
+            return lhs.name < rhs.name // стабильный порядок для одинаковых уровней
+        }
+        
+        var visible: [Peak] = []
+        visible.reserveCapacity(sortedByPriority.count)
+        
+        for candidate in sortedByPriority {
+            // На большом отдалении второстепенные пики (medium) вообще не показываем,
+            // чтобы не заваливать карту мелкими водопадами/холмами.
+            if cameraDistance > showOnlyMajorDistance && candidate.tier != .major {
+                continue
+            }
+            
+            let tooCloseToVisible = visible.contains { existing in
+                let dLat = existing.coordinate.latitude - candidate.coordinate.latitude
+                let dLon = existing.coordinate.longitude - candidate.coordinate.longitude
+                // "Важные" пики защищают вокруг себя чуть больший радиус,
+                // чтобы мелкие соседние точки прятались именно за ними.
+                let radiusMultiplier: Double = existing.tier == .major ? 1.6 : 1.0
+                let effectiveRadius = collisionRadius * radiusMultiplier
+                return (dLat * dLat + dLon * dLon) < (effectiveRadius * effectiveRadius)
+            }
+            
+            if !tooCloseToVisible {
+                visible.append(candidate)
+            }
+        }
+        
+        return visible
+    }
+    
     var body: some View {
         ZStack(alignment: .bottom) {
             
             // Карта
             Map(position: $cameraPosition) {
-                            ForEach(peaks) { peak in
+                            ForEach(visiblePeaks) { peak in
                                 Annotation(peak.name, coordinate: peak.coordinate) {
-                                    // ПЕРЕДАЕМ ИМЯ КАРТИНКИ ИЗ МОДЕЛИ
-                                    PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName)
+                                    PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName, tier: peak.tier)
                                         .onTapGesture {
                                             selectAndMoveToPeak(peak)
                                         }
@@ -303,7 +377,6 @@ struct MainMapView: View {
     
     private func weatherOverlayView(for peak: Peak) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            // Шапка плашки: Название и кнопка закрытия
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(peak.name)
@@ -317,16 +390,8 @@ struct MainMapView: View {
                             
                             Spacer()
                             
-                            // ВОТ ЗДЕСЬ СРАБАТЫВАЕТ НАЖАТИЕ НА "Х"
                             Button(action: {
-                                selectedPeak = nil // 1. Закрываем плашку погоды
-                                
-                                // 2. ВОЗВРАЩАЕМ ТВОЕ МЕНЮ
-                                // Раскомментируй и вставь сюда свою переменную, которая отвечает за меню!
-                                // Например:
-                                // isTabBarHidden = false
-                                // showBottomMenu = true
-                                
+                                selectedPeak = nil
                             }) {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundColor(.white.opacity(0.5))
@@ -405,10 +470,24 @@ struct MainMapView: View {
 struct PeakAnnotationView: View {
     let name: String
     let currentDistance: Double
-    let imageName: String // Принимаем имя картинки
+    let imageName: String
+    let tier: PeakTier
     
-    private let textFullVisibleDistance: Double = 30000
-    private let textHiddenDistance: Double = 46000
+    // Пороги видимости текста зависят от важности пика:
+    // у "важных" пиков подпись держится дольше при отдалении.
+    private var textFullVisibleDistance: Double {
+        switch tier {
+        case .major: return 60000
+        case .medium: return 30000
+        }
+    }
+    
+    private var textHiddenDistance: Double {
+        switch tier {
+        case .major: return 110000
+        case .medium: return 46000
+        }
+    }
     
     private var textOpacity: Double {
         if currentDistance <= textFullVisibleDistance { return 1.0 }
@@ -419,18 +498,34 @@ struct PeakAnnotationView: View {
         return 1.0 - (currentPosition / delta)
     }
     
+    // Размер иконки: у важных пиков он не просто не уменьшается при отдалении,
+    // а даже подрастает, чтобы они хорошо читались издалека и "перекрывали" соседей.
+    private var iconSize: CGFloat {
+        switch tier {
+        case .major:
+                return 42
+        case .medium:
+            return 40
+        }
+    }
+    
+    private var fontSize: CGFloat {
+        switch tier {
+        case .major: return 13
+        case .medium: return 11
+        }
+    }
+    
     var body: some View {
         VStack(spacing: 4) {
-            // ИСПОЛЬЗУЕМ КАСТОМНУЮ КАРТИНКУ
             Image(imageName)
                 .resizable()
                 .scaledToFit()
-                .frame(width: 33, height: 33)
+                .frame(width: iconSize, height: iconSize)
                 .shadow(color: .white, radius: 5, x: 0, y: 0)
             
             Text(name)
-                .font(.caption2)
-                .fontWeight(.bold)
+                .font(.system(size: fontSize, weight: .bold))
                 .padding(4)
                 .background(Color.black.opacity(0.7))
                 .foregroundColor(.white)
@@ -438,6 +533,7 @@ struct PeakAnnotationView: View {
                 .opacity(textOpacity)
                 .animation(.easeOut(duration: 0.15), value: textOpacity)
         }
+        .animation(.easeOut(duration: 0.2), value: iconSize)
     }
 }
 
