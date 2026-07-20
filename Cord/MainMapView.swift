@@ -153,6 +153,7 @@ struct MainMapView: View {
     
     @StateObject private var weatherManager = WeatherManager()
     @State private var selectedPeak: Peak? = nil
+    @StateObject private var locationManager = LocationManager()
     
     private let peaks = [
         Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), imageName: "peak_logo"),
@@ -295,12 +296,18 @@ struct MainMapView: View {
                                 }
                                 .annotationTitles(.hidden)
                             }
+                UserAnnotation()
                         }
+            
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
                 cameraDistance = context.camera.distance
             }
-            .ignoresSafeArea()
+            .mapControls {
+                            MapUserLocationButton() // Кнопка "найти меня"
+                            MapCompass()            // Компас (полезно для 3D карты)
+                        }
+                        .ignoresSafeArea()
             
             // Поиск
             VStack(spacing: 0) {
