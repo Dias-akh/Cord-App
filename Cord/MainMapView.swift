@@ -36,6 +36,36 @@ extension Peak {
     }
 }
 
+// ==========================================
+// 1.1 МОДЕЛЬ МАРШРУТА (ТРОПЫ)
+// ==========================================
+
+// Один маршрут (тропа) от точки А до точки Б.
+// Привязывается к конкретному пику по имени — когда пользователь
+// тапает на этот пик, маршрут подгружается и рисуется на карте.
+struct Trail: Identifiable {
+    let id = UUID()
+
+    let name: String                       // Название маршрута для карточки, напр. "Медео — Пик Фурманова"
+    let targetPeakName: String             // Имя Peak.name, по тапу на который открывается этот маршрут
+
+    let startTitle: String                 // Подпись точки А
+    let startCoordinate: CLLocationCoordinate2D
+    let endTitle: String                   // Подпись точки Б
+    let endCoordinate: CLLocationCoordinate2D
+
+    let coordinates: [CLLocationCoordinate2D] // Полная линия маршрута (точка А ... точка Б)
+
+    let distanceKm: Double                 // Дистанция для карточки, км
+    let durationText: String               // "2 ч 20 мин" — как в референсе
+
+    // Готовая полилиния для этого маршрута.
+    // Если coordinates не задан вручную — используется прямая линия start->end.
+    var lineCoordinates: [CLLocationCoordinate2D] {
+        coordinates.isEmpty ? [startCoordinate, endCoordinate] : coordinates
+    }
+}
+
 struct WeatherResponse: Decodable {
     let daily: DailyWeatherData
 }
@@ -153,7 +183,8 @@ struct MainMapView: View {
     
     @StateObject private var weatherManager = WeatherManager()
     @State private var selectedPeak: Peak? = nil
-    @StateObject private var locationManager = LocationManager()
+    @State private var selectedTrail: Trail? = nil   // Активный маршрут, показанный на карте и в карточке
+    
     
     private let peaks = [
         Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), imageName: "peak_logo"),
@@ -214,6 +245,67 @@ struct MainMapView: View {
                 // ТУР ЗОНА 2
                 Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
     ]
+
+    // ==========================================
+    // 3.1 СПИСОК МАРШРУТОВ (ТРОП)
+    // ==========================================
+
+    // Каждый маршрут привязан к targetPeakName — имени пика из массива peaks,
+    // при тапе на который он появится. Чтобы добавить новый маршрут — просто
+    // добавь новый Trail с нужным targetPeakName в этот массив.
+    private let trails: [Trail] = [
+        Trail(
+            name: "Медео — Пик Фурманова",
+            targetPeakName: "Гора Фурманова 3053м",
+            startTitle: "Медео",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.159722, longitude: 77.058056),
+            endTitle: "Пик Фурманова",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492),
+            // ВАЖНО: это только пример-заглушка из нескольких промежуточных точек,
+            // чтобы линия не была идеально прямой. Замени coordinates на реальные
+            // точки тропы (например, экспортированные из GPX-трека), тогда линия
+            // будет точно повторять рельеф и тропинки, а не "срезать" напрямую.
+            coordinates: [
+                CLLocationCoordinate2D(latitude: 43.159722, longitude: 77.058056), // A: Медео
+                CLLocationCoordinate2D(latitude: 43.157900, longitude: 77.066200),
+                CLLocationCoordinate2D(latitude: 43.155300, longitude: 77.078900),
+                CLLocationCoordinate2D(latitude: 43.152600, longitude: 77.092700),
+                CLLocationCoordinate2D(latitude: 43.150800, longitude: 77.105300),
+                CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492)  // B: Пик Фурманова
+            ],
+            distanceKm: 5.4,
+            durationText: "2 ч 20 мин"
+        )
+    ]
+
+    // Ищет маршрут, привязанный к конкретному пику (по имени)
+    private func trail(for peak: Peak) -> Trail? {
+        trails.first { $0.targetPeakName == peak.name }
+    }
+
+    // Строит регион карты так, чтобы в кадр поместились все точки маршрута
+    private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
+        guard let first = coordinates.first else {
+            return MKCoordinateRegion(
+                center: CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559),
+                span: MKCoordinateSpan(latitudeDelta: 0.3, longitudeDelta: 0.3)
+            )
+        }
+        var minLat = first.latitude, maxLat = first.latitude
+        var minLon = first.longitude, maxLon = first.longitude
+        for c in coordinates {
+            minLat = min(minLat, c.latitude)
+            maxLat = max(maxLat, c.latitude)
+            minLon = min(minLon, c.longitude)
+            maxLon = max(maxLon, c.longitude)
+        }
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
+        let span = MKCoordinateSpan(
+            latitudeDelta: max((maxLat - minLat) * 1.7, 0.02),
+            longitudeDelta: max((maxLon - minLon) * 1.7, 0.02)
+        )
+        return MKCoordinateRegion(center: center, span: span)
+    }
     
     var filteredPeaks: [Peak] {
         if searchText.isEmpty { return [] }
@@ -281,13 +373,111 @@ struct MainMapView: View {
         
         return visible
     }
+
+    // ==========================================
+    // ФИЛЬТРАЦИЯ ПИКОВ "ПО ПУТИ" МАРШРУТА
+    // ==========================================
+
+    // Порог "рядом с маршрутом" в метрах — пики дальше этого расстояния
+    // от линии тропы скрываются, когда маршрут выбран.
+    private let nearTrailDistanceMeters: Double = 600
+
+    // Пики, которые нужно показать, когда выбран маршрут: только те, что лежат
+    // в пределах nearTrailDistanceMeters от линии тропы (плюс сам целевой пик).
+    private func peaksNearTrail(_ route: Trail) -> [Peak] {
+        let line = route.lineCoordinates
+        guard line.count >= 2 else {
+            return peaks.filter { $0.name == route.targetPeakName }
+        }
+
+        return peaks.filter { peak in
+            if peak.name == route.targetPeakName { return true } // целевой пик — всегда виден
+
+            var minDistance = Double.greatestFiniteMagnitude
+            for i in 0..<(line.count - 1) {
+                let d = distanceFromPoint(peak.coordinate, toSegmentStart: line[i], end: line[i + 1])
+                minDistance = min(minDistance, d)
+            }
+            return minDistance <= nearTrailDistanceMeters
+        }
+    }
+
+    // Расстояние от точки до отрезка в метрах (плоская проекция градусов в метры,
+    // этого достаточно для масштаба одного города/ущелья)
+    private func distanceFromPoint(
+        _ point: CLLocationCoordinate2D,
+        toSegmentStart start: CLLocationCoordinate2D,
+        end: CLLocationCoordinate2D
+    ) -> Double {
+        let metersPerDegreeLat = 111_320.0
+        let refLat = (start.latitude + end.latitude) / 2
+        let metersPerDegreeLon = 111_320.0 * cos(refLat * .pi / 180)
+
+        let px = point.longitude * metersPerDegreeLon
+        let py = point.latitude * metersPerDegreeLat
+        let ax = start.longitude * metersPerDegreeLon
+        let ay = start.latitude * metersPerDegreeLat
+        let bx = end.longitude * metersPerDegreeLon
+        let by = end.latitude * metersPerDegreeLat
+
+        let dx = bx - ax
+        let dy = by - ay
+        let lengthSquared = dx * dx + dy * dy
+
+        if lengthSquared == 0 {
+            let ddx = px - ax
+            let ddy = py - ay
+            return (ddx * ddx + ddy * ddy).squareRoot()
+        }
+
+        var t = ((px - ax) * dx + (py - ay) * dy) / lengthSquared
+        t = max(0, min(1, t))
+
+        let closestX = ax + t * dx
+        let closestY = ay + t * dy
+
+        let ddx = px - closestX
+        let ddy = py - closestY
+        return (ddx * ddx + ddy * ddy).squareRoot()
+    }
+
+    // Итоговый список пиков для отрисовки: обычная логика прореживания,
+    // либо (если выбран маршрут) — только пики рядом с тропой
+    private var displayedPeaks: [Peak] {
+        if let route = selectedTrail {
+            return peaksNearTrail(route)
+        }
+        return visiblePeaks
+    }
     
     var body: some View {
         ZStack(alignment: .bottom) {
             
             // Карта
             Map(position: $cameraPosition) {
-                            ForEach(visiblePeaks) { peak in
+
+                // Линия маршрута (тропы), если он выбран
+                if let route = selectedTrail {
+                    MapPolyline(coordinates: route.lineCoordinates)
+                        .stroke(Color.orange, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [1, 9]))
+
+                    // Точка А (старт маршрута, напр. Медео) — отдельная метка,
+                    // т.к. это не всегда "пик" из общего списка peaks.
+                    Annotation(route.startTitle, coordinate: route.startCoordinate) {
+                        ZStack {
+                            Circle()
+                                .fill(Color.green)
+                                .frame(width: 16, height: 16)
+                            Circle()
+                                .stroke(Color.white, lineWidth: 3)
+                                .frame(width: 16, height: 16)
+                        }
+                        .shadow(color: .black.opacity(0.4), radius: 3)
+                    }
+                    .annotationTitles(.hidden)
+                }
+
+                            ForEach(displayedPeaks) { peak in
                                 Annotation(peak.name, coordinate: peak.coordinate) {
                                     PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName, tier: peak.tier)
                                         .onTapGesture {
@@ -320,15 +510,22 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.top, 16)
             
-            // Погода
-            if let peak = selectedPeak {
-                weatherOverlayView(for: peak)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                    .padding(.horizontal)
-                    .padding(.bottom, 24)
+            // Нижние карточки: маршрут (если есть) + погода
+            VStack(spacing: 12) {
+                if let route = selectedTrail {
+                    trailOverlayView(for: route)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                if let peak = selectedPeak {
+                    weatherOverlayView(for: peak)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
             }
+            .padding(.horizontal)
+            .padding(.bottom, 24)
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
     }
     
     private var searchBarView: some View {
@@ -381,6 +578,72 @@ struct MainMapView: View {
         .frame(maxHeight: 220)
         .padding(.top, 8)
     }
+
+    // ==========================================
+    // 4.1 КАРТОЧКА МАРШРУТА (стиль как в референсе 2GIS)
+    // ==========================================
+
+    private func trailOverlayView(for route: Trail) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            // Заголовок: название маршрута + точки А -> Б, крестик закрытия
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.name)
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text("\(route.startTitle) → \(route.endTitle)")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+
+                Spacer()
+
+                Button(action: {
+                    selectedTrail = nil
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.white.opacity(0.5))
+                        .font(.title3)
+                }
+            }
+
+            // Основная строка: время крупно + дистанция снизу, кнопка "Старт" справа —
+            // как крупный блок "23 min -> Go" в референсе.
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.durationText)
+                        .font(.title2.bold())
+                        .foregroundColor(.white)
+                    Text(String(format: "%.1f км пешком", route.distanceKm))
+                        .font(.footnote)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+
+                Spacer()
+
+                Button(action: {
+                    // Точка входа для будущей пошаговой навигации по тропе
+                }) {
+                    Text("Старт")
+                        .font(.subheadline.bold())
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 26)
+                        .padding(.vertical, 12)
+                        .background(Color.green)
+                        .cornerRadius(12)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.black.opacity(0.75))
+        .cornerRadius(16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
+    }
     
     private func weatherOverlayView(for peak: Peak) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -399,6 +662,7 @@ struct MainMapView: View {
                             
                             Button(action: {
                                 selectedPeak = nil
+                                selectedTrail = nil
                             }) {
                                 Image(systemName: "xmark.circle.fill")
                                     .foregroundColor(.white.opacity(0.5))
@@ -457,21 +721,27 @@ struct MainMapView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         
         selectedPeak = peak
+        selectedTrail = trail(for: peak) // Если для этого пика есть маршрут — подключаем его
         weatherManager.fetchWeather(lat: peak.coordinate.latitude, lon: peak.coordinate.longitude)
         
         withAnimation(.easeInOut(duration: 1.5)) {
-            cameraPosition = .region(
-                MKCoordinateRegion(
-                    center: peak.coordinate,
-                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+            if let route = selectedTrail {
+                // Показываем в кадре весь маршрут целиком (точку А и точку Б)
+                cameraPosition = .region(regionFitting(route.lineCoordinates))
+            } else {
+                cameraPosition = .region(
+                    MKCoordinateRegion(
+                        center: peak.coordinate,
+                        span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                    )
                 )
-            )
+            }
         }
     }
 }
 
 // ==========================================
-// 4. АННОТАЦИЯ ПИКА НА КАРТЕ
+// 5. АННОТАЦИЯ ПИКА НА КАРТЕ
 // ==========================================
 
 struct PeakAnnotationView: View {

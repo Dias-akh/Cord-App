@@ -13,7 +13,7 @@ struct RescueConfirmationView: View {
                 Text("Сигнал передан")
                     .font(.title).bold()
                     .foregroundColor(.white)
-                Text("Ваши координаты переданы. Оставайтесь на текущем месте — это поможет вас быстрее найти.")
+                Text("Ваши координаты переданы. Оставайтесь на текущем месте - это поможет вас быстрее найти.")
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white)
                     .padding(.horizontal, 32)
