@@ -1,40 +1,35 @@
 import SwiftUI
 
-
-
-enum ItemType { case tour, gear }
+enum ItemType {
+    case tour
+    case gear
+}
 
 struct StoreView: View {
     @ObservedObject var viewModel: AuthViewModel
     @State private var selectedTab: ItemType = .tour
     @State private var searchText = ""
     
-    // Для плавной анимации перетекания
+    // Состояние для хранения выбранного товара (для модального окна)
+    @State private var selectedItem: MarketplaceItem? = nil
+    
+    // Для плавной анимации перетекания табов
     @Namespace private var activeTabNamespace
     
-    let items = [
-            // ТУРЫ (Услуги) - category: "tour"
-            MarketplaceItem(id: "1", name: "Б. Алматинский Пик", category: "tour", price: 9500, rating: 4.8, imageURL: "mountain.2.fill"),
-            MarketplaceItem(id: "2", name: "Пик Советов (4317м)", category: "tour", price: 12000, rating: 4.9, imageURL: "map.fill"),
-            MarketplaceItem(id: "3", name: "Көк Жайлау", category: "tour", price: 5000, rating: 4.7, imageURL: "leaf.fill"),
-            
-            // ОБОРУДОВАНИЕ - category: "gear"
-            MarketplaceItem(id: "4", name: "Штурмовой рюкзак 45L", category: "gear", price: 45000, rating: 4.8, imageURL: "backpack.fill"),
-            MarketplaceItem(id: "5", name: "Спутниковый трекер", category: "gear", price: 120000, rating: 5.0, imageURL: "antenna.radiowaves.left.and.right"),
-            MarketplaceItem(id: "6", name: "Мембранная куртка Pro", category: "gear", price: 85000, rating: 4.9, imageURL: "tshirt.fill")
-        ]
-    
+    // Фильтрация из Firebase по категории и по поисковому запросу
     var filteredItems: [MarketplaceItem] {
-        // Теперь фильтруем данные, которые пришли из Firebase (через viewModel)
         viewModel.marketplaceItems.filter { item in
-            item.category == (selectedTab == .tour ? "tour" : "gear")
+            let matchesCategory = item.category == (selectedTab == .tour ? "tour" : "gear")
+            let matchesSearch = searchText.isEmpty || item.name.localizedCaseInsensitiveContains(searchText)
+            return matchesCategory && matchesSearch
         }
     }
     
     var body: some View {
         ZStack {
             // ФОН приложения
-            Color(red: 0.05, green: 0.05, blue: 0.05).ignoresSafeArea()
+            Color(red: 0.05, green: 0.05, blue: 0.05)
+                .ignoresSafeArea()
             
             VStack(spacing: 0) {
                 // ЗАГОЛОВОК
@@ -49,32 +44,46 @@ struct StoreView: View {
                     }
                     Spacer()
                 }
-                .padding(.horizontal, 20).padding(.top, 20)
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
                 
-                // КРУТОЙ LIQUID ПЕРЕКЛЮЧАТЕЛЬ (Вместо серого пикера)
+                // LIQUID ПЕРЕКЛЮЧАТЕЛЬ
                 HStack(spacing: 0) {
                     TabButton(title: "Услуги", active: selectedTab == .tour, namespace: activeTabNamespace) {
-                        hideKeyboard() // Скрываем клаву при смене табов
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selectedTab = .tour }
+                        hideKeyboard()
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                            selectedTab = .tour
+                        }
                     }
                     
                     TabButton(title: "Оборудование", active: selectedTab == .gear, namespace: activeTabNamespace) {
-                        hideKeyboard() // Скрываем клаву при смене табов
-                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) { selectedTab = .gear }
+                        hideKeyboard()
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                            selectedTab = .gear
+                        }
                     }
                 }
                 .padding(4)
-                .background(Color.white.opacity(0.05)) // Тонкая стеклянная подложка
+                .background(Color.white.opacity(0.05))
                 .clipShape(Capsule())
                 .padding(.horizontal, 20)
                 .padding(.top, 25)
                 
-                // ПОИСК (Liquid Glass стиль)
+                // ПОИСК (Liquid Glass)
                 HStack {
-                    Image(systemName: "magnifyingglass").foregroundColor(.white.opacity(0.4))
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.white.opacity(0.4))
+                    
                     TextField("Поиск по названию...", text: $searchText)
                         .foregroundColor(.white)
                         .accentColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                    
+                    if !searchText.isEmpty {
+                        Button(action: { searchText = "" }) {
+                            Image(systemName: "xmark.circle.fill")
+                                .foregroundColor(.white.opacity(0.4))
+                        }
+                    }
                 }
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: 15).fill(Color.white.opacity(0.05)))
@@ -86,32 +95,39 @@ struct StoreView: View {
                     VStack(spacing: 16) {
                         ForEach(filteredItems) { item in
                             MarketCard(item: item)
+                                .contentShape(Rectangle()) // Делает всю область карточки кликабельной
+                                .onTapGesture {
+                                    hideKeyboard()
+                                    selectedItem = item // Открывает модальное окно
+                                }
                         }
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 20)
                     .padding(.bottom, 100)
                 }
-                .scrollDismissesKeyboard(.interactively) // ИСПРАВЛЕНИЕ: Плавное скрытие клавиатуры при скролле списка
+                .scrollDismissesKeyboard(.interactively)
             }
         }
         .onAppear {
-                viewModel.fetchMarketplaceItems() // Вызываем загрузку из БД
+            viewModel.fetchMarketplaceItems()
         }
-        // ИСПРАВЛЕНИЕ: Скрытие клавиатуры при тапе на свободную область
         .contentShape(Rectangle())
         .onTapGesture {
             hideKeyboard()
         }
+        // МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ
+        .sheet(item: $selectedItem) { item in
+            MarketplaceDetailSheet(item: item)
+        }
     }
     
-    // Вспомогательная функция для скрытия клавиатуры
     private func hideKeyboard() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
-// Кнопка переключателя с эффектом скольжения
+// Кнопка переключателя
 struct TabButton: View {
     let title: String
     let active: Bool
@@ -136,13 +152,13 @@ struct TabButton: View {
     }
 }
 
-// Красивая карточка
+// Карточка товара
 struct MarketCard: View {
     let item: MarketplaceItem
     
     var body: some View {
         HStack(spacing: 16) {
-            // Иконка в неоновом боксе
+            // Иконка / Изображение
             ZStack {
                 RoundedRectangle(cornerRadius: 15)
                     .fill(Color.black.opacity(0.5))
@@ -152,9 +168,22 @@ struct MarketCard: View {
                             .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.3), lineWidth: 1)
                     )
                 
-                Image(systemName: item.imageURL)
-                    .font(.system(size: 24))
-                    .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                // Проверка: если URL начинается с http — грузим AsyncImage, иначе системную иконку
+                if item.imageURL.hasPrefix("http") {
+                    AsyncImage(url: URL(string: item.imageURL)) { image in
+                        image
+                            .resizable()
+                            .scaledToFill()
+                    } placeholder: {
+                        ProgressView()
+                    }
+                    .frame(width: 70, height: 70)
+                    .cornerRadius(15)
+                } else {
+                    Image(systemName: item.imageURL.isEmpty ? "mountain.2.fill" : item.imageURL)
+                        .font(.system(size: 24))
+                        .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                }
             }
             
             VStack(alignment: .leading, spacing: 5) {
@@ -169,10 +198,14 @@ struct MarketCard: View {
                     
                     Spacer()
                     
-                    // Рейтинг
                     HStack(spacing: 3) {
-                        Image(systemName: "star.fill").foregroundColor(.orange).font(.system(size: 10))
-                        Text("\(String(format: "%.1f", item.rating))").foregroundColor(.white.opacity(0.6)).font(.system(size: 12))
+                        Image(systemName: "star.fill")
+                            .foregroundColor(.orange)
+                            .font(.system(size: 10))
+                        
+                        Text(String(format: "%.1f", item.rating))
+                            .foregroundColor(.white.opacity(0.6))
+                            .font(.system(size: 12))
                     }
                 }
             }
@@ -194,6 +227,5 @@ struct MarketCard: View {
 }
 
 #Preview {
-    // Передаем экземпляр модели в конструктор
     StoreView(viewModel: AuthViewModel())
 }

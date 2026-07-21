@@ -8,4 +8,9 @@ struct MarketplaceItem: Identifiable, Codable {
     let price: Int
     let rating: Double
     let imageURL: String
+    
+
+    let description: String?
+    let sellerPhone: String?
+    let sellerName: String?
 }
