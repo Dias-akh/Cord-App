@@ -264,38 +264,67 @@ class AuthViewModel: ObservableObject {
     
     // MARK: - Друзья
     func fetchFriendsDetails() {
-        let friendsUIDs = self.lastObservedFriendsList
-        
-        guard !friendsUIDs.isEmpty else {
-            DispatchQueue.main.async { self.friendsList = [] }
-            return
-        }
-        
-        friendsListener?.remove()
-        
-        friendsListener = db.collection("users")
-            .whereField(FieldPath.documentID(), in: friendsUIDs)
-            .addSnapshotListener { [weak self] snapshot, error in
-                guard let self = self else { return }
-                
-                if let error = error {
-                    print("Ошибка прослушивания статусов друзей: \(error.localizedDescription)")
-                    return
-                }
-                
-                guard let documents = snapshot?.documents else { return }
-                
-                let loadedFriends = documents.map { doc -> FriendModel in
-                    let data = doc.data()
-                    let uid = doc.documentID
-                    let name = data["username"] as? String ?? "Без имени"
-                    let online = data["isOnline"] as? Bool ?? false
+            let friendsUIDs = self.lastObservedFriendsList
+            
+            guard !friendsUIDs.isEmpty else {
+                DispatchQueue.main.async { self.friendsList = [] }
+                return
+            }
+            
+            friendsListener?.remove()
+            
+            // ⚠️ Примечание на будущее: запрос 'in' в Firestore поддерживает максимум 10 элементов.
+            // Когда у пользователя будет больше 10 друзей, этот массив нужно будет разбивать на чанки (chunking).
+            friendsListener = db.collection("users")
+                .whereField(FieldPath.documentID(), in: friendsUIDs)
+                .addSnapshotListener { [weak self] snapshot, error in
+                    guard let self = self else { return }
                     
-                    return FriendModel(id: uid, username: name, isOnline: online)
+                    if let error = error {
+                        print("Ошибка прослушивания статусов друзей: \(error.localizedDescription)")
+                        return
+                    }
+                    
+                    guard let documents = snapshot?.documents else { return }
+                    
+                    // 1. Получаем список UID реально существующих аккаунтов, которые вернула база
+                    let foundUIDs = documents.map { $0.documentID }
+                    
+                    // 2. Вычисляем "фантомов": ищем UID, которые есть в нашем массиве, но которых нет в базе
+                    let phantomUIDs = friendsUIDs.filter { !foundUIDs.contains($0) }
+                    
+                    // 3. Если найдены удаленные аккаунты — триггерим их удаление из профиля пользователя
+                    if !phantomUIDs.isEmpty, let currentUID = Auth.auth().currentUser?.uid {
+                        self.removePhantomFriends(phantomUIDs: phantomUIDs, currentUID: currentUID)
+                    }
+                    
+                    // 4. Собираем живых друзей для UI
+                    let loadedFriends = documents.map { doc -> FriendModel in
+                        let data = doc.data()
+                        let uid = doc.documentID
+                        let name = data["username"] as? String ?? "Без имени"
+                        let online = data["isOnline"] as? Bool ?? false
+                        
+                        return FriendModel(id: uid, username: name, isOnline: online)
+                    }
+                    
+                    DispatchQueue.main.async {
+                        self.friendsList = loadedFriends.sorted(by: { $0.username < $1.username })
+                    }
                 }
-                
-                DispatchQueue.main.async {
-                    self.friendsList = loadedFriends.sorted(by: { $0.username < $1.username })
+        }
+    
+    private func removePhantomFriends(phantomUIDs: [String], currentUID: String) {
+            let currentUserRef = db.collection("users").document(currentUID)
+            
+            // FieldValue.arrayRemove автоматически найдет и удалит эти строки из массива в Firestore
+            currentUserRef.updateData([
+                "friends": FieldValue.arrayRemove(phantomUIDs)
+            ]) { error in
+                if let error = error {
+                    print("Ошибка при очистке фантомных друзей: \(error.localizedDescription)")
+                } else {
+                    print("🧹 Фантомные друзья успешно вычищены из базы: \(phantomUIDs)")
                 }
             }
     }
