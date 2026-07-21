@@ -4,16 +4,33 @@ import UserNotifications
 import Combine
 import CoreLocation
 import FirebaseFirestore
+import Network
+
+// MARK: - Модель для офлайн-очереди
+struct PendingSOSSignal: Codable {
+    let id: String
+    let senderId: String
+    let latitude: Double
+    let longitude: Double
+    let timestamp: Date
+}
 
 class AutoSOSManager: NSObject, ObservableObject {
     
     static let shared = AutoSOSManager()
     @Published var isBroadcasting = false
+    @Published var rescueSignalReceived = false   // триггер полноэкранного попапа
+    @Published var pendingSignalsCount = 0        // сколько сигналов ждут отправки
     
     // Менеджеры
     private var centralManager: CBCentralManager!
     private var peripheralManager: CBPeripheralManager!
     private let locationManager = CLLocationManager()
+    
+    // Сеть (для офлайн-очереди)
+    private let networkMonitor = NWPathMonitor()
+    private let networkQueue = DispatchQueue(label: "SOSNetworkMonitor")
+    private var isOnline = false
     
     // Уникальные ключи для Bluetooth Mesh
     private let sosServiceUUID = CBUUID(string: "A1B2C3D4-E5F6-7890-1234-567890ABCDEF")
@@ -26,6 +43,12 @@ class AutoSOSManager: NSObject, ObservableObject {
     private var myLastLocation: CLLocation?
     private var locationCharacteristic: CBMutableCharacteristic!
     
+    // Путь к файлу офлайн-очереди на диске
+    private var queueFileURL: URL {
+        let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return dir.appendingPathComponent("pending_sos_signals.json")
+    }
+    
     private override init() {
         super.init()
         requestNotificationPermission()
@@ -33,6 +56,8 @@ class AutoSOSManager: NSObject, ObservableObject {
         
         centralManager = CBCentralManager(delegate: self, queue: nil)
         peripheralManager = CBPeripheralManager(delegate: self, queue: nil)
+        
+        setupNetworkMonitor()
     }
     
     
@@ -63,11 +88,101 @@ class AutoSOSManager: NSObject, ObservableObject {
         print(" Трансляция SOS остановлена")
     }
     
+    // MARK: - Реакция на реальную передачу координат ретранслятору
+    private func handleSignalRelayed() {
+        guard isBroadcasting else { return } // не дублируем, если уже остановили
+        rescueSignalReceived = true
+        stopSOS()
+    }
+    
     // MARK: - Настройка GPS
     private func setupLocationManager() {
         locationManager.delegate = self
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
         locationManager.requestWhenInUseAuthorization()
+    }
+    
+    // MARK: - Сеть (офлайн-очередь)
+    private func setupNetworkMonitor() {
+        networkMonitor.pathUpdateHandler = { [weak self] path in
+            guard let self = self else { return }
+            let nowOnline = path.status == .satisfied
+            DispatchQueue.main.async {
+                let wasOffline = !self.isOnline
+                self.isOnline = nowOnline
+                if nowOnline && wasOffline {
+                    print("📶 Появилась сеть — пробуем отправить накопленные сигналы")
+                    self.flushPendingSignals()
+                }
+            }
+        }
+        networkMonitor.start(queue: networkQueue)
+    }
+    
+    private func loadPendingQueue() -> [PendingSOSSignal] {
+        guard let data = try? Data(contentsOf: queueFileURL),
+              let queue = try? JSONDecoder().decode([PendingSOSSignal].self, from: data) else {
+            return []
+        }
+        return queue
+    }
+    
+    private func savePendingQueue(_ queue: [PendingSOSSignal]) {
+        guard let data = try? JSONEncoder().encode(queue) else { return }
+        try? data.write(to: queueFileURL, options: .atomic)
+        DispatchQueue.main.async {
+            self.pendingSignalsCount = queue.count
+        }
+    }
+    
+    private func saveToPendingQueue(senderId: String, latitude: Double, longitude: Double) {
+        var queue = loadPendingQueue()
+        let signal = PendingSOSSignal(
+            id: UUID().uuidString,
+            senderId: senderId,
+            latitude: latitude,
+            longitude: longitude,
+            timestamp: Date()
+        )
+        queue.append(signal)
+        savePendingQueue(queue)
+    }
+    
+    private func removeFromPendingQueue(id: String) {
+        var queue = loadPendingQueue()
+        queue.removeAll { $0.id == id }
+        savePendingQueue(queue)
+    }
+    
+    // Можно вызывать вручную из applicationDidBecomeActive, на случай
+    // если приложение было выгружено из памяти пока сеть появлялась
+    func flushPendingSignals() {
+        let queue = loadPendingQueue()
+        guard !queue.isEmpty else { return }
+        
+        let db = Firestore.firestore()
+        
+        for signal in queue {
+            let geoPoint = GeoPoint(latitude: signal.latitude, longitude: signal.longitude)
+            let sosData: [String: Any] = [
+                "senderId": signal.senderId,
+                "rescuerId": UIDevice.current.identifierForVendor?.uuidString ?? "Unknown",
+                "location": geoPoint,
+                "timestamp": FieldValue.serverTimestamp(),
+                "originalTimestamp": signal.timestamp,
+                "status": "active"
+            ]
+            
+            db.collection("sos_signals").addDocument(data: sosData) { [weak self] error in
+                if let error = error {
+                    print("Ошибка отправки \(signal.id): \(error.localizedDescription)")
+                    // остаётся в очереди — попробуем при следующем flush
+                } else {
+                    print(" Сигнал \(signal.id) успешно отправлен")
+                    self?.removeFromPendingQueue(id: signal.id)
+                }
+            }
+        }
     }
     
     // MARK: - Уведомления
@@ -91,8 +206,6 @@ class AutoSOSManager: NSObject, ObservableObject {
     private func uploadToInternet(coordinates: String, senderId: String) {
         print(" Пытаюсь отправить в сеть данные от \(senderId). Координаты: \(coordinates)")
         
-        let db = Firestore.firestore()
-        
         // Разделяем строку на широту и долготу
         let coordsArray = coordinates.split(separator: ",")
         guard coordsArray.count == 2,
@@ -102,23 +215,14 @@ class AutoSOSManager: NSObject, ObservableObject {
             return
         }
         
-        let geoPoint = GeoPoint(latitude: lat, longitude: lon)
+        // 1. Всегда сначала сохраняем на диск — не теряем сигнал, даже если сети нет
+        saveToPendingQueue(senderId: senderId, latitude: lat, longitude: lon)
         
-        let sosData: [String: Any] = [
-            "senderId": senderId,
-            "rescuerId": UIDevice.current.identifierForVendor?.uuidString ?? "Unknown",
-            "location": geoPoint,
-            "timestamp": FieldValue.serverTimestamp(),
-            "status": "active"
-        ]
-        
-        // Отправка в Firestore
-        db.collection("sos_signals").addDocument(data: sosData) { error in
-            if let error = error {
-                print("Ошибка отправки в Firebase: \(error.localizedDescription)")
-            } else {
-                print(" ДАННЫЕ УСПЕШНО ДОСТАВЛЕНЫ В FIREBASE!")
-            }
+        // 2. Если есть сеть прямо сейчас — сразу пробуем разослать всю очередь
+        if isOnline {
+            flushPendingSignals()
+        } else {
+            print("📴 Сети нет, координаты сохранены на диске, отправим позже")
         }
     }
 }
@@ -159,6 +263,11 @@ extension AutoSOSManager: CBPeripheralManagerDelegate {
                 let coords = "\(loc.coordinate.latitude),\(loc.coordinate.longitude)"
                 request.value = coords.data(using: .utf8)
                 peripheralManager.respond(to: request, withResult: .success)
+                
+                // Координаты реально ушли на другое устройство — фиксируем и глушим поиск
+                DispatchQueue.main.async {
+                    self.handleSignalRelayed()
+                }
             } else {
                 peripheralManager.respond(to: request, withResult: .unlikelyError)
             }

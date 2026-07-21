@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var viewModel: AuthViewModel
+    @EnvironmentObject var sosManager: AutoSOSManager // <- новое: подписываемся на менеджер
     @Environment(\.scenePhase) private var scenePhase // Отслеживаем состояние приложения
     
     @State private var showRegistration = false
@@ -74,6 +75,12 @@ struct ContentView: View {
             // Блокируем ТОЛЬКО при уходе в фоновый режим
             if newPhase == .background {
                 isLocked = true
+            }
+        }
+        // ПОЛНОЭКРАННОЕ ПОДТВЕРЖДЕНИЕ ПОДХВАТА SOS-СИГНАЛА
+        .fullScreenCover(isPresented: $sosManager.rescueSignalReceived) {
+            RescueConfirmationView {
+                sosManager.rescueSignalReceived = false
             }
         }
     }
