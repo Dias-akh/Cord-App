@@ -43,28 +43,7 @@ extension Peak {
 // Один маршрут (тропа) от точки А до точки Б.
 // Привязывается к конкретному пику по имени — когда пользователь
 // тапает на этот пик, маршрут подгружается и рисуется на карте.
-struct Trail: Identifiable {
-    let id = UUID()
 
-    let name: String                       // Название маршрута для карточки, напр. "Медео — Пик Фурманова"
-    let targetPeakName: String             // Имя Peak.name, по тапу на который открывается этот маршрут
-
-    let startTitle: String                 // Подпись точки А
-    let startCoordinate: CLLocationCoordinate2D
-    let endTitle: String                   // Подпись точки Б
-    let endCoordinate: CLLocationCoordinate2D
-
-    let coordinates: [CLLocationCoordinate2D] // Полная линия маршрута (точка А ... точка Б)
-
-    let distanceKm: Double                 // Дистанция для карточки, км
-    let durationText: String               // "2 ч 20 мин" — как в референсе
-
-    // Готовая полилиния для этого маршрута.
-    // Если coordinates не задан вручную — используется прямая линия start->end.
-    var lineCoordinates: [CLLocationCoordinate2D] {
-        coordinates.isEmpty ? [startCoordinate, endCoordinate] : coordinates
-    }
-}
 
 struct WeatherResponse: Decodable {
     let daily: DailyWeatherData
@@ -180,6 +159,7 @@ struct MainMapView: View {
     @State private var cameraDistance: Double = 40000
     @State private var searchText: String = ""
     @State private var isShowingResults: Bool = false
+    @State private var isShowingSafetyConfirmation: Bool = false
     
     @StateObject private var weatherManager = WeatherManager()
     @State private var selectedPeak: Peak? = nil
@@ -194,95 +174,72 @@ struct MainMapView: View {
         Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201),imageName: "peak_logo"),
         Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084), imageName: "peak_logo"),
         Peak(name: "Вершина Комсомол 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247),imageName: "elite_peak"),
-                Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765),imageName: "elite_peak"),
-                Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731),imageName: "elite_peak"),
-                Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314),imageName: "elite_peak"),
-                Peak(name: "Вершина Школьник 3800 м", coordinate: CLLocationCoordinate2D(latitude: 43.102170, longitude: 77.102791),imageName: "elite_peak"),
-                Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137), imageName: "peak_logo"),
-                Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199), imageName: "peak_logo"),
-                Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911),imageName: "elite_peak"),
-                
-                // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
-                Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
+        Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765),imageName: "elite_peak"),
+        Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731),imageName: "elite_peak"),
+        Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314),imageName: "elite_peak"),
+        Peak(name: "Вершина Школьник 3800 м", coordinate: CLLocationCoordinate2D(latitude: 43.102170, longitude: 77.102791),imageName: "elite_peak"),
+        Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137), imageName: "peak_logo"),
+        Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199), imageName: "peak_logo"),
+        Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911),imageName: "elite_peak"),
+        
+        // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
+        Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
         Peak(name: "Гора Еловая 2330 м", coordinate: CLLocationCoordinate2D(latitude: 43.168261, longitude: 77.097995),imageName: "girly_peaks"),
         Peak(name: "Гора Мохнатка 2280 м", coordinate: CLLocationCoordinate2D(latitude: 43.149821, longitude: 77.050499),imageName: "girly_peaks"),
-                Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730),imageName: "girly_peaks"),
-                Peak(name: "Пик Башута 3355 м", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955),imageName: "peak_logo"),
+        Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730),imageName: "girly_peaks"),
+        Peak(name: "Пик Башута 3355 м", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955),imageName: "peak_logo"),
         Peak(name: "Пик Треугольник 3673 м", coordinate: CLLocationCoordinate2D(latitude: 43.020549, longitude: 77.016649),imageName: "peak_logo"),
-                Peak(name: "Гора Смотровая 2350 м", coordinate: CLLocationCoordinate2D(latitude: 43.118188, longitude: 76.961237),imageName: "girly_peaks"),
-                Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732),imageName: "peak_logo"),
-                Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642),imageName: "peak_logo"),
-                Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231),imageName: "elite_peak"),
-                Peak(name: "Пик Марьяшева 4000 м", coordinate: CLLocationCoordinate2D(latitude: 43.026173, longitude: 76.874771),imageName: "elite_peak"),
-                Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664),imageName: "elite_peak"),
-                Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732),imageName: "elite_peak"),
-                Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326),imageName: "elite_peak"),
-                Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789),imageName: "elite_peak"),
-                Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577),imageName: "elite_peak"),
-                Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731),imageName: "elite_peak"),
-                Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883),imageName: "elite_peak"),
-                Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793),imageName: "elite_peak"),
-                Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094),imageName: "peak_logo"),
-                Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403),imageName: "elite_peak"),
-                Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216),imageName: "girly_peaks"),
+        Peak(name: "Гора Смотровая 2350 м", coordinate: CLLocationCoordinate2D(latitude: 43.118188, longitude: 76.961237),imageName: "girly_peaks"),
+        Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732),imageName: "peak_logo"),
+        Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642),imageName: "peak_logo"),
+        Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231),imageName: "elite_peak"),
+        Peak(name: "Пик Марьяшева 4000 м", coordinate: CLLocationCoordinate2D(latitude: 43.026173, longitude: 76.874771),imageName: "elite_peak"),
+        Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664),imageName: "elite_peak"),
+        Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732),imageName: "elite_peak"),
+        Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326),imageName: "elite_peak"),
+        Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789),imageName: "elite_peak"),
+        Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577),imageName: "elite_peak"),
+        Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731),imageName: "elite_peak"),
+        Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883),imageName: "elite_peak"),
+        Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793),imageName: "elite_peak"),
+        Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094),imageName: "peak_logo"),
+        Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403),imageName: "elite_peak"),
+        Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216),imageName: "girly_peaks"),
         Peak(name: "Вершина Виктора Цоя 3781 м", coordinate: CLLocationCoordinate2D(latitude: 43.002500, longitude: 76.729167),imageName: "peak_logo"),
-                
-                Peak(name: "Большое Алматинское Озеро", coordinate: CLLocationCoordinate2D(latitude: 43.0561152, longitude: 76.979324),imageName: "wata"),
-                Peak(name: "Ледник Туюк-Су 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.059880, longitude: 77.082247),imageName: "lednik"),
-                Peak(name: "Ледник Богдановича (3374-4376)м", coordinate: CLLocationCoordinate2D(latitude: 43.089327, longitude: 77.103616),imageName: "lednik"),
-                Peak(name: "Ледник Абая 3745 м", coordinate: CLLocationCoordinate2D(latitude: 43.090833, longitude: 77.099722),imageName: "lednik"),
-                Peak(name: "Верхний Бутаковский Водопад", coordinate: CLLocationCoordinate2D(latitude: 43.156124, longitude: 77.120619),imageName: "wata"),
-                Peak(name: "Водопад Весенний", coordinate: CLLocationCoordinate2D(latitude: 43.121929, longitude: 77.010361),imageName: "wata"),
-                Peak(name: "Черный Водопад 2700 м", coordinate: CLLocationCoordinate2D(latitude: 43.105423, longitude: 77.069775),imageName: "wata"),
-                Peak(name: "Водопад Шукур", coordinate: CLLocationCoordinate2D(latitude: 43.060433, longitude: 77.000419),imageName: "wata"),
-                Peak(name: "Водопад Батарейка", coordinate: CLLocationCoordinate2D(latitude: 43.140245, longitude: 77.008588),imageName: "wata"),
-                Peak(name: "Водопад Алатас 2011 м", coordinate: CLLocationCoordinate2D(latitude: 43.151599, longitude: 77.078184),imageName: "wata"),
-                Peak(name: "Водопад Девичьи Слезы 1900 м", coordinate: CLLocationCoordinate2D(latitude: 43.082026, longitude: 77.908375),imageName: "wata"),
-                Peak(name: "Водопад Медвежий 1520 м", coordinate: CLLocationCoordinate2D(latitude: 43.281239, longitude: 77.715315),imageName: "wata"),
-                Peak(name: "Водопады Горельник", coordinate: CLLocationCoordinate2D(latitude: 43.120472, longitude: 77.053868),imageName: "wata"),
+        
+        Peak(name: "Большое Алматинское Озеро", coordinate: CLLocationCoordinate2D(latitude: 43.0561152, longitude: 76.979324),imageName: "wata"),
+        Peak(name: "Ледник Туюк-Су 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.059880, longitude: 77.082247),imageName: "lednik"),
+        Peak(name: "Ледник Богдановича (3374-4376)м", coordinate: CLLocationCoordinate2D(latitude: 43.089327, longitude: 77.103616),imageName: "lednik"),
+        Peak(name: "Ледник Абая 3745 м", coordinate: CLLocationCoordinate2D(latitude: 43.090833, longitude: 77.099722),imageName: "lednik"),
+        Peak(name: "Верхний Бутаковский Водопад", coordinate: CLLocationCoordinate2D(latitude: 43.156124, longitude: 77.120619),imageName: "wata"),
+        Peak(name: "Водопад Весенний", coordinate: CLLocationCoordinate2D(latitude: 43.121929, longitude: 77.010361),imageName: "wata"),
+        Peak(name: "Черный Водопад 2700 м", coordinate: CLLocationCoordinate2D(latitude: 43.105423, longitude: 77.069775),imageName: "wata"),
+        Peak(name: "Водопад Шукур", coordinate: CLLocationCoordinate2D(latitude: 43.060433, longitude: 77.000419),imageName: "wata"),
+        Peak(name: "Водопад Батарейка", coordinate: CLLocationCoordinate2D(latitude: 43.140245, longitude: 77.008588),imageName: "wata"),
+        Peak(name: "Водопад Алатас 2011 м", coordinate: CLLocationCoordinate2D(latitude: 43.151599, longitude: 77.078184),imageName: "wata"),
+        Peak(name: "Водопад Девичьи Слезы 1900 м", coordinate: CLLocationCoordinate2D(latitude: 43.082026, longitude: 77.908375),imageName: "wata"),
+        Peak(name: "Водопад Медвежий 1520 м", coordinate: CLLocationCoordinate2D(latitude: 43.281239, longitude: 77.715315),imageName: "wata"),
+        Peak(name: "Водопады Горельник", coordinate: CLLocationCoordinate2D(latitude: 43.120472, longitude: 77.053868),imageName: "wata"),
         Peak(name: "Водопад Хоббитов", coordinate: CLLocationCoordinate2D(latitude: 43.076451, longitude: 76.983309),imageName: "wata"),
         
-                // ТУР ЗОНА 2
-                Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
+        // ТУР ЗОНА 2
+        Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
     ]
-
+    
     // ==========================================
     // 3.1 СПИСОК МАРШРУТОВ (ТРОП)
     // ==========================================
-
+    
     // Каждый маршрут привязан к targetPeakName — имени пика из массива peaks,
     // при тапе на который он появится. Чтобы добавить новый маршрут — просто
     // добавь новый Trail с нужным targetPeakName в этот массив.
-    private let trails: [Trail] = [
-        Trail(
-            name: "Медео — Пик Фурманова",
-            targetPeakName: "Гора Фурманова 3053м",
-            startTitle: "Медео",
-            startCoordinate: CLLocationCoordinate2D(latitude: 43.159722, longitude: 77.058056),
-            endTitle: "Пик Фурманова",
-            endCoordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492),
-            // ВАЖНО: это только пример-заглушка из нескольких промежуточных точек,
-            // чтобы линия не была идеально прямой. Замени coordinates на реальные
-            // точки тропы (например, экспортированные из GPX-трека), тогда линия
-            // будет точно повторять рельеф и тропинки, а не "срезать" напрямую.
-            coordinates: [
-                CLLocationCoordinate2D(latitude: 43.159722, longitude: 77.058056), // A: Медео
-                CLLocationCoordinate2D(latitude: 43.157900, longitude: 77.066200),
-                CLLocationCoordinate2D(latitude: 43.155300, longitude: 77.078900),
-                CLLocationCoordinate2D(latitude: 43.152600, longitude: 77.092700),
-                CLLocationCoordinate2D(latitude: 43.150800, longitude: 77.105300),
-                CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492)  // B: Пик Фурманова
-            ],
-            distanceKm: 5.4,
-            durationText: "2 ч 20 мин"
-        )
-    ]
-
+    
+    private let trails: [Trail] = TrailsData.all
     // Ищет маршрут, привязанный к конкретному пику (по имени)
     private func trail(for peak: Peak) -> Trail? {
         trails.first { $0.targetPeakName == peak.name }
     }
-
+    
     // Строит регион карты так, чтобы в кадр поместились все точки маршрута
     private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
         guard let first = coordinates.first else {
@@ -318,25 +275,26 @@ struct MainMapView: View {
     
     // Расстояние камеры, начиная с которого показываем АБСОЛЮТНО все пики
     // (при приближении ближе этого порога — сливаний уже не будет).
-    private let showAllPeaksDistance: Double = 15000
+    private let showAllPeaksDistance: Double = 20000
     
     // Расстояние, дальше которого показываем только самые важные (major) пики.
-    private let showOnlyMajorDistance: Double = 90000
+    private let maxCollisionGrowthDistance: Double = 90000
     
     // Пики, которые сейчас должны быть отрисованы на карте,
     // с учётом текущего расстояния камеры.
     private var visiblePeaks: [Peak] {
-        // Близко — видно всех, скоплений не будет
+        // Уровень 1: близко — видно всех, скоплений не будет
         if cameraDistance <= showAllPeaksDistance {
             return peaks
         }
-        
-        // Радиус "конфликта" в градусах координат: растёт по мере отдаления камеры,
-        // поэтому чем дальше камера — тем более крупные группы пиков схлопываются
-        // в один видимый (самый важный в группе).
-        let progress = min(1.0, (cameraDistance - showAllPeaksDistance) / (showOnlyMajorDistance - showAllPeaksDistance))
+
+        // Уровень 2: дальше — прореживаем через коллизии. Ни один уровень пиков
+        // теперь не скрывается полностью: чем важнее пик (major), тем больше
+        // "территории" вокруг себя он защищает от соседей, но medium-пики
+        // остаются в игре и могут быть видны, если рядом нет конкурентов.
+        let progress = min(1.0, (cameraDistance - showAllPeaksDistance) / (maxCollisionGrowthDistance - showAllPeaksDistance))
         let collisionRadius = 0.004 + progress * 0.05 // от ~450м до ~5.5км в приведении к градусам
-        
+
         // Сортируем: важные пики (major) обрабатываем первыми, чтобы они
         // "забирали" территорию раньше и скрывали соседние менее важные пики.
         let sortedByPriority = peaks.sorted { lhs, rhs in
@@ -345,17 +303,11 @@ struct MainMapView: View {
             }
             return lhs.name < rhs.name // стабильный порядок для одинаковых уровней
         }
-        
+
         var visible: [Peak] = []
         visible.reserveCapacity(sortedByPriority.count)
-        
+
         for candidate in sortedByPriority {
-            // На большом отдалении второстепенные пики (medium) вообще не показываем,
-            // чтобы не заваливать карту мелкими водопадами/холмами.
-            if cameraDistance > showOnlyMajorDistance && candidate.tier != .major {
-                continue
-            }
-            
             let tooCloseToVisible = visible.contains { existing in
                 let dLat = existing.coordinate.latitude - candidate.coordinate.latitude
                 let dLon = existing.coordinate.longitude - candidate.coordinate.longitude
@@ -365,23 +317,23 @@ struct MainMapView: View {
                 let effectiveRadius = collisionRadius * radiusMultiplier
                 return (dLat * dLat + dLon * dLon) < (effectiveRadius * effectiveRadius)
             }
-            
+
             if !tooCloseToVisible {
                 visible.append(candidate)
             }
         }
-        
+
         return visible
     }
-
+    
     // ==========================================
     // ФИЛЬТРАЦИЯ ПИКОВ "ПО ПУТИ" МАРШРУТА
     // ==========================================
-
+    
     // Порог "рядом с маршрутом" в метрах — пики дальше этого расстояния
     // от линии тропы скрываются, когда маршрут выбран.
     private let nearTrailDistanceMeters: Double = 600
-
+    
     // Пики, которые нужно показать, когда выбран маршрут: только те, что лежат
     // в пределах nearTrailDistanceMeters от линии тропы (плюс сам целевой пик).
     private func peaksNearTrail(_ route: Trail) -> [Peak] {
@@ -389,10 +341,10 @@ struct MainMapView: View {
         guard line.count >= 2 else {
             return peaks.filter { $0.name == route.targetPeakName }
         }
-
+        
         return peaks.filter { peak in
             if peak.name == route.targetPeakName { return true } // целевой пик — всегда виден
-
+            
             var minDistance = Double.greatestFiniteMagnitude
             for i in 0..<(line.count - 1) {
                 let d = distanceFromPoint(peak.coordinate, toSegmentStart: line[i], end: line[i + 1])
@@ -401,7 +353,7 @@ struct MainMapView: View {
             return minDistance <= nearTrailDistanceMeters
         }
     }
-
+    
     // Расстояние от точки до отрезка в метрах (плоская проекция градусов в метры,
     // этого достаточно для масштаба одного города/ущелья)
     private func distanceFromPoint(
@@ -412,35 +364,35 @@ struct MainMapView: View {
         let metersPerDegreeLat = 111_320.0
         let refLat = (start.latitude + end.latitude) / 2
         let metersPerDegreeLon = 111_320.0 * cos(refLat * .pi / 180)
-
+        
         let px = point.longitude * metersPerDegreeLon
         let py = point.latitude * metersPerDegreeLat
         let ax = start.longitude * metersPerDegreeLon
         let ay = start.latitude * metersPerDegreeLat
         let bx = end.longitude * metersPerDegreeLon
         let by = end.latitude * metersPerDegreeLat
-
+        
         let dx = bx - ax
         let dy = by - ay
         let lengthSquared = dx * dx + dy * dy
-
+        
         if lengthSquared == 0 {
             let ddx = px - ax
             let ddy = py - ay
             return (ddx * ddx + ddy * ddy).squareRoot()
         }
-
+        
         var t = ((px - ax) * dx + (py - ay) * dy) / lengthSquared
         t = max(0, min(1, t))
-
+        
         let closestX = ax + t * dx
         let closestY = ay + t * dy
-
+        
         let ddx = px - closestX
         let ddy = py - closestY
         return (ddx * ddx + ddy * ddy).squareRoot()
     }
-
+    
     // Итоговый список пиков для отрисовки: обычная логика прореживания,
     // либо (если выбран маршрут) — только пики рядом с тропой
     private var displayedPeaks: [Peak] {
@@ -455,67 +407,82 @@ struct MainMapView: View {
             
             // Карта
             Map(position: $cameraPosition) {
-
-                // Линия маршрута (тропы), если он выбран
+                
+                // Линия маршрута (тропы), если он выбран.
+                // Стиль "Strava/AllTrails": широкая белая обводка снизу
+                // + узкая цветная линия сверху — даёт чёткий контраст на любом фоне карты.
                 if let route = selectedTrail {
+                    
+                    // 1) Белая обводка (подложка) — рисуется первой, поэтому оказывается под линией
                     MapPolyline(coordinates: route.lineCoordinates)
-                        .stroke(Color.orange, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round, dash: [1, 9]))
-
-                    // Точка А (старт маршрута, напр. Медео) — отдельная метка,
-                    // т.к. это не всегда "пик" из общего списка peaks.
+                        .stroke(
+                            Color.white,
+                            style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+                        )
+                    
+                    // 2) Основная цветная линия — поверх белой, чуть уже
+                    MapPolyline(coordinates: route.lineCoordinates)
+                        .stroke(
+                            Color(red: 0.99, green: 0.29, blue: 0.0), // насыщенный оранжево-красный, а-ля Strava
+                            style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+                        )
+                    
+                    // Точка А (старт маршрута, напр. Медео) — флажок вместо кружка,
+                    // чтобы визуально не путать с меткой текущего местоположения (UserAnnotation).
                     Annotation(route.startTitle, coordinate: route.startCoordinate) {
                         ZStack {
                             Circle()
-                                .fill(Color.green)
-                                .frame(width: 16, height: 16)
-                            Circle()
-                                .stroke(Color.white, lineWidth: 3)
-                                .frame(width: 16, height: 16)
+                                .fill(Color.white)
+                                .frame(width: 34, height: 34)
+                                .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2)
+                            
+                            Image(systemName: "flag.fill")
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0)) // тот же акцент, что и линия тропы
                         }
-                        .shadow(color: .black.opacity(0.4), radius: 3)
                     }
                     .annotationTitles(.hidden)
                 }
-
-                            ForEach(displayedPeaks) { peak in
-                                Annotation(peak.name, coordinate: peak.coordinate) {
-                                    PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName, tier: peak.tier)
-                                        .onTapGesture {
-                                            selectAndMoveToPeak(peak)
-                                        }
-                                }
-                                .annotationTitles(.hidden)
+                
+                ForEach(displayedPeaks) { peak in
+                    Annotation(peak.name, coordinate: peak.coordinate) {
+                        PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName, tier: peak.tier)
+                            .onTapGesture {
+                                selectAndMoveToPeak(peak)
                             }
+                    }
+                    .annotationTitles(.hidden)
+                }
                 UserAnnotation()
-                        }
-            
+            }
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
                 cameraDistance = context.camera.distance
             }
             .mapControls {
-                            MapUserLocationButton() // Кнопка "найти меня"
-                            MapCompass()            // Компас (полезно для 3D карты)
-                        }
-                        .ignoresSafeArea()
+                MapUserLocationButton() // Кнопка "найти меня"
+                MapCompass()            // Компас (полезно для 3D карты)
+            }
+            .ignoresSafeArea()
             
-            // Поиск
+            // Поиск + карточка маршрута
             VStack(spacing: 0) {
                 searchBarView
                 if !filteredPeaks.isEmpty && isShowingResults {
                     searchResultsView
+                }
+                if let route = selectedTrail {
+                    trailOverlayView(for: route)
+                        .padding(.top, 12)
+                        .transition(.move(edge: .top).combined(with: .opacity))
                 }
                 Spacer()
             }
             .padding(.horizontal)
             .padding(.top, 16)
             
-            // Нижние карточки: маршрут (если есть) + погода
+            // Карточка погоды
             VStack(spacing: 12) {
-                if let route = selectedTrail {
-                    trailOverlayView(for: route)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
                 if let peak = selectedPeak {
                     weatherOverlayView(for: peak)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -523,11 +490,21 @@ struct MainMapView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
-        }
+            
+        } // <- закрывает ZStack(alignment: .bottom) — этой скобки не хватало
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
-    }
-    
+        .sheet(isPresented: $isShowingSafetyConfirmation) {
+            if let peak = selectedPeak, let route = selectedTrail {
+                TrailSafetyConfirmationView(peak: peak, route: route, onConfirm: {
+                    // Здесь в будущем — запуск пошаговой навигации по тропе
+                })
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+        }
+    } // <- закрывает var body
+
     private var searchBarView: some View {
         HStack {
             Image(systemName: "magnifyingglass")
@@ -578,11 +555,11 @@ struct MainMapView: View {
         .frame(maxHeight: 220)
         .padding(.top, 8)
     }
-
+    
     // ==========================================
     // 4.1 КАРТОЧКА МАРШРУТА (стиль как в референсе 2GIS)
     // ==========================================
-
+    
     private func trailOverlayView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             // Заголовок: название маршрута + точки А -> Б, крестик закрытия
@@ -596,9 +573,9 @@ struct MainMapView: View {
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.6))
                 }
-
+                
                 Spacer()
-
+                
                 Button(action: {
                     selectedTrail = nil
                 }) {
@@ -607,7 +584,7 @@ struct MainMapView: View {
                         .font(.title3)
                 }
             }
-
+            
             // Основная строка: время крупно + дистанция снизу, кнопка "Старт" справа —
             // как крупный блок "23 min -> Go" в референсе.
             HStack(alignment: .center, spacing: 16) {
@@ -619,11 +596,11 @@ struct MainMapView: View {
                         .font(.footnote)
                         .foregroundColor(.white.opacity(0.6))
                 }
-
+                
                 Spacer()
-
+                
                 Button(action: {
-                    // Точка входа для будущей пошаговой навигации по тропе
+                    isShowingSafetyConfirmation = true
                 }) {
                     Text("Старт")
                         .font(.subheadline.bold())
@@ -633,6 +610,7 @@ struct MainMapView: View {
                         .background(Color.green)
                         .cornerRadius(12)
                 }
+                
             }
         }
         .padding(16)
@@ -647,28 +625,28 @@ struct MainMapView: View {
     
     private func weatherOverlayView(for peak: Peak) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(peak.name)
-                                    .font(.headline)
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                Text("Прогноз погоды")
-                                    .font(.caption)
-                                    .foregroundColor(.white.opacity(0.6))
-                            }
-                            
-                            Spacer()
-                            
-                            Button(action: {
-                                selectedPeak = nil
-                                selectedTrail = nil
-                            }) {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.white.opacity(0.5))
-                                    .font(.title3)
-                            }
-                        }
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(peak.name)
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text("Прогноз погоды")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                
+                Spacer()
+                
+                Button(action: {
+                    selectedPeak = nil
+                    selectedTrail = nil
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.white.opacity(0.5))
+                        .font(.title3)
+                }
+            }
             
             if weatherManager.isLoading {
                 HStack {
@@ -780,7 +758,7 @@ struct PeakAnnotationView: View {
     private var iconSize: CGFloat {
         switch tier {
         case .major:
-                return 42
+            return 42
         case .medium:
             return 40
         }
@@ -811,9 +789,9 @@ struct PeakAnnotationView: View {
                 .animation(.easeOut(duration: 0.15), value: textOpacity)
         }
         .animation(.easeOut(duration: 0.2), value: iconSize)
+        
     }
 }
-
 #Preview {
     MainMapView()
 }

@@ -33,7 +33,7 @@ struct FriendsView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
                 .padding(.bottom, 24)
-                
+        
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 28) {
                         
