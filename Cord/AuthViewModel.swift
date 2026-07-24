@@ -3,6 +3,7 @@ import FirebaseAuth
 import Combine
 import FirebaseFirestore
 import Network
+import UserNotifications
 
 // Состояния авторизации приложения для предотвращения мерцания экрана
 enum AuthState {
@@ -182,6 +183,26 @@ class AuthViewModel: ObservableObject {
         
         pendingPeaks.append(PendingConqueredPeak(uid: uid, peakName: peakName, createdAt: Date()))
         savePendingConqueredPeaks(pendingPeaks)
+    }
+    
+    private func schedulePendingPeakReminder(peakName: String) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
+            guard granted else { return }
+            
+            let content = UNMutableNotificationContent()
+            content.title = "Вершина ждёт отправки"
+            content.body = "\(peakName) сохранена на телефоне. Когда появится интернет, откройте Cord, чтобы отправить её в БД."
+            content.sound = .default
+            
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
+            let request = UNNotificationRequest(
+                identifier: "pending-conquered-peak-\(peakName)",
+                content: content,
+                trigger: trigger
+            )
+            
+            UNUserNotificationCenter.current().add(request)
+        }
     }
     
     private func removePendingConqueredPeak(_ peak: PendingConqueredPeak) {
