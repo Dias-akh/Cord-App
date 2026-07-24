@@ -143,12 +143,87 @@ class WeatherManager: ObservableObject {
     }
 }
 
+final class PeakConquestLocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
+    private let locationManager = CLLocationManager()
+    private var pendingCompletion: ((Result<CLLocation, Error>) -> Void)?
+    
+    enum LocationError: LocalizedError {
+        case permissionDenied
+        case unavailable
+        
+        var errorDescription: String? {
+            switch self {
+            case .permissionDenied:
+                return "Разрешите доступ к геолокации в настройках, чтобы подтвердить вершину."
+            case .unavailable:
+                return "Не удалось определить текущие координаты. Попробуйте ещё раз на открытом месте."
+            }
+        }
+    }
+    
+    override init() {
+        super.init()
+        locationManager.delegate = self
+        locationManager.desiredAccuracy = kCLLocationAccuracyBest
+    }
+    
+    func requestCurrentLocation(completion: @escaping (Result<CLLocation, Error>) -> Void) {
+        switch locationManager.authorizationStatus {
+        case .notDetermined:
+            pendingCompletion = completion
+            locationManager.requestWhenInUseAuthorization()
+        case .authorizedAlways, .authorizedWhenInUse:
+            pendingCompletion = completion
+            locationManager.requestLocation()
+        case .denied, .restricted:
+            completion(.failure(LocationError.permissionDenied))
+        @unknown default:
+            completion(.failure(LocationError.unavailable))
+        }
+    }
+    
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard let completion = pendingCompletion else { return }
+        
+        switch manager.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            manager.requestLocation()
+        case .denied, .restricted:
+            pendingCompletion = nil
+            completion(.failure(LocationError.permissionDenied))
+        case .notDetermined:
+            break
+        @unknown default:
+            pendingCompletion = nil
+            completion(.failure(LocationError.unavailable))
+        }
+    }
+    
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let completion = pendingCompletion else { return }
+        pendingCompletion = nil
+        
+        if let location = locations.last {
+            completion(.success(location))
+        } else {
+            completion(.failure(LocationError.unavailable))
+        }
+    }
+    
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        guard let completion = pendingCompletion else { return }
+        pendingCompletion = nil
+        completion(.failure(error))
+    }
+}
+
 // ==========================================
 // 3. ОСНОВНОЙ ЭКРАН КАРТЫ
 // ==========================================
 
 struct MainMapView: View {
-    
+    @EnvironmentObject var viewModel: AuthViewModel
+
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559),
@@ -162,8 +237,11 @@ struct MainMapView: View {
     @State private var isShowingSafetyConfirmation: Bool = false
     
     @StateObject private var weatherManager = WeatherManager()
+    @StateObject private var conquestLocationManager = PeakConquestLocationManager()
     @State private var selectedPeak: Peak? = nil
     @State private var selectedTrail: Trail? = nil   // Активный маршрут, показанный на карте и в карточке
+    @State private var conquestMessage = ""
+    @State private var isShowingConquestAlert = false
     
     
     private let peaks = [
@@ -503,6 +581,11 @@ struct MainMapView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+        .alert("Мои вершины", isPresented: $isShowingConquestAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(conquestMessage)
+        }
     } // <- закрывает var body
 
     private var searchBarView: some View {
@@ -612,6 +695,26 @@ struct MainMapView: View {
                 }
                 
             }
+            
+            Button(action: {
+                attemptConquerPeak(for: route)
+            }) {
+                Label(
+                    viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "Уже в моих вершинах" : "Покорил(а) вершину",
+                    systemImage: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill"
+                )
+                .font(.subheadline.bold())
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    viewModel.conqueredPeakNames.contains(route.targetPeakName)
+                    ? Color.white.opacity(0.12)
+                    : Color(red: 0.2, green: 0.8, blue: 0.5)
+                )
+                .cornerRadius(12)
+            }
+            .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
         }
         .padding(16)
         .background(Color.black.opacity(0.75))
@@ -621,6 +724,46 @@ struct MainMapView: View {
                 .stroke(Color.white.opacity(0.1), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
+    }
+    
+    private func attemptConquerPeak(for route: Trail) {
+        let thresholdMeters = 70.0
+        let destinationCoordinate = peaks.first { $0.name == route.targetPeakName }?.coordinate ?? route.endCoordinate
+        let destinationLocation = CLLocation(
+            latitude: destinationCoordinate.latitude,
+            longitude: destinationCoordinate.longitude
+        )
+        
+        conquestLocationManager.requestCurrentLocation { result in
+            DispatchQueue.main.async {
+                switch result {
+                case .success(let currentLocation):
+                    let distance = currentLocation.distance(from: destinationLocation)
+                    
+                    if distance <= thresholdMeters {
+                        viewModel.markPeakAsConquered(route.targetPeakName) { _, message in
+                            conquestMessage = message
+                            isShowingConquestAlert = true
+                        }
+                    } else {
+                        conquestMessage = "Вы ещё не на месте назначения. До вершины осталось примерно \(formatDistance(distance))."
+                        isShowingConquestAlert = true
+                    }
+                    
+                case .failure(let error):
+                    conquestMessage = error.localizedDescription
+                    isShowingConquestAlert = true
+                }
+            }
+        }
+    }
+    
+    private func formatDistance(_ meters: CLLocationDistance) -> String {
+        if meters >= 1000 {
+            return String(format: "%.1f км", meters / 1000)
+        }
+        
+        return "\(Int(meters.rounded())) м"
     }
     
     private func weatherOverlayView(for peak: Peak) -> some View {

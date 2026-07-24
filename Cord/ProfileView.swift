@@ -1,14 +1,18 @@
 import SwiftUI
 
 struct ProfileView: View {
-    // Подключаем модель для получения живых данных из Firestore
+    // Подключаем модель для получения живых данных
     @EnvironmentObject var viewModel: AuthViewModel
     
     // Состояния для управления экранами
     @State private var showNotifications = false
-    @State private var showFriendsScreen = false // Состояние для открытия экрана друзей
-    
     @State private var showSettings = false
+    
+    // Состояния для открытия экранов статистики
+    @State private var showFriendsScreen = false
+    @State private var showPeaksScreen = false
+    @State private var showReviewsScreen = false
+    @State private var showAchievementsScreen = false
     
     var body: some View {
         ZStack {
@@ -16,11 +20,10 @@ struct ProfileView: View {
             Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // 1. ВЕРХНЯЯ ПАНЕЛЬ (Полностью идентична панели на экране SOS)
+
+                // 1. ВЕРХНЯЯ ПАНЕЛЬ И СЕТКА КАРТОЧЕК
                 HStack {
-                    Button(action: {
-                        showSettings = true
-                    }) {
+                    Button(action: { showSettings = true }) {
                         Image(systemName: "gearshape.fill")
                             .font(.system(size: 22))
                             .foregroundColor(.white.opacity(0.4))
@@ -28,12 +31,21 @@ struct ProfileView: View {
                     
                     Spacer()
                     
-                    Button(action: {
-                        showNotifications = true
-                    }) {
-                        Image(systemName: "bell.fill")
-                            .font(.system(size: 22))
-                            .foregroundColor(viewModel.incomingRequests.isEmpty ? .white.opacity(0.4) : Color(red: 0.2, green: 0.8, blue: 0.5))
+                    Button(action: { showNotifications = true }) {
+                        let hasNotifications = !viewModel.incomingRequests.isEmpty
+                        
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: "bell.fill")
+                                .font(.system(size: 22))
+                                .foregroundColor(hasNotifications ? Color(red: 0.2, green: 0.8, blue: 0.5) : .white.opacity(0.4))
+                            
+                            if hasNotifications {
+                                Circle()
+                                    .fill(Color(red: 0.2, green: 0.8, blue: 0.5))
+                                    .frame(width: 8, height: 8)
+                                    .offset(x: 2, y: -2)
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 25)
@@ -53,33 +65,40 @@ struct ProfileView: View {
                                         .foregroundColor(.white.opacity(0.2))
                                 )
                             
-                            // Динамический никнейм из базы данных Firestore
                             Text(viewModel.currentUserData?["username"] as? String ?? "Загрузка...")
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundColor(.white)
                         }
                         .padding(.top, 10)
                         
-                        // Извлекаем массивы из Firestore
+                        // Извлекаем массивы
                         let peaksArray = viewModel.currentUserData?["conqueredPeaks"] as? [String] ?? []
                         let reviewsArray = viewModel.currentUserData?["reviews"] as? [String] ?? []
                         let friendsArray = viewModel.currentUserData?["friends"] as? [String] ?? []
                         let achievementsArray = viewModel.currentUserData?["achievements"] as? [String] ?? []
                         
-                        // 3. СЕТКА ПОКАЗАТЕЛЕЙ (2x2)
+                        // 3. СЕТКА ПОКАЗАТЕЛЕЙ (2x2) с использованием ProfileStatCard
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 15) {
-                            ProfileStatTile(icon: "mountain.2.fill", title: "Мои вершины", value: "\(peaksArray.count)")
-                            ProfileStatTile(icon: "text.bubble.fill", title: "Отзывы", value: "\(reviewsArray.count)")
                             
-                            // КЛИКАБЕЛЬНАЯ ПЛИТКА ДРУЗЕЙ
-                            Button(action: {
-                                showFriendsScreen = true
-                            }) {
-                                ProfileStatTile(icon: "person.2.fill", title: "Друзья", value: "\(friendsArray.count)")
+                            Button(action: { showPeaksScreen = true }) {
+                                ProfileStatCard(icon: "mountain.2.fill", title: "Мои вершины", value: "\(peaksArray.count)")
                             }
                             .buttonStyle(PlainButtonStyle())
                             
-                            ProfileStatTile(icon: "medal.fill", title: "Достижения", value: "\(achievementsArray.count) / 150")
+                            Button(action: { showReviewsScreen = true }) {
+                                ProfileStatCard(icon: "text.bubble.fill", title: "Отзывы", value: "\(reviewsArray.count)")
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            
+                            Button(action: { showFriendsScreen = true }) {
+                                ProfileStatCard(icon: "person.2.fill", title: "Друзья", value: "\(friendsArray.count)")
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            
+                            Button(action: { showAchievementsScreen = true }) {
+                                ProfileStatCard(icon: "medal.fill", title: "Достижения", value: "\(achievementsArray.count) / 150")
+                            }
+                            .buttonStyle(PlainButtonStyle())
                         }
                         .padding(.horizontal, 20)
                         
@@ -98,23 +117,19 @@ struct ProfileView: View {
                                     .foregroundColor(.white)
                             }
                             
-                            // Вычисляем высоту точек Y на основе количества покорённых вершин
                             let count = CGFloat(peaksArray.count)
-                            let y1 = max(30, 140 - (count * 10))  // 1000м
-                            let y2 = max(25, 140 - (count * 18))  // 2000м
-                            let y3 = max(20, 140 - (count * 25))  // 3000м
-                            let y4 = max(15, 140 - (count * 32))  // 4000м
+                            let y1 = max(30, 140 - (count * 10))
+                            let y2 = max(25, 140 - (count * 18))
+                            let y3 = max(20, 140 - (count * 25))
+                            let y4 = max(15, 140 - (count * 32))
                             
                             ZStack {
                                 RoundedRectangle(cornerRadius: 20)
                                     .fill(Color.white.opacity(0.03))
                                     .frame(height: 180)
                                 
-                                // Автоматический расчет X под любые экраны
                                 GeometryReader { geometry in
                                     let totalWidth = geometry.size.width
-                                    
-                                    // Делим контейнер на 4 равные колонки для идеального выравнивания по тексту
                                     let paddingOffset: CGFloat = 30
                                     let usableWidth = totalWidth - (paddingOffset * 2)
                                     let step = usableWidth / 3
@@ -124,7 +139,6 @@ struct ProfileView: View {
                                     let x3 = paddingOffset + step * 2
                                     let x4 = paddingOffset + step * 3
                                     
-                                    // Динамическая линия, идущая ровно от первой до четвертой точки
                                     Path { path in
                                         path.move(to: CGPoint(x: x1, y: y1))
                                         path.addLine(to: CGPoint(x: x2, y: y2))
@@ -133,7 +147,6 @@ struct ProfileView: View {
                                     }
                                     .stroke(Color(red: 0.2, green: 0.8, blue: 0.5), lineWidth: 2)
                                     
-                                    // Зеленые светящиеся точки строго на перекрестках
                                     ChartDot(x: x1, y: y1)
                                     ChartDot(x: x2, y: y2)
                                     ChartDot(x: x3, y: y3)
@@ -141,7 +154,6 @@ struct ProfileView: View {
                                 }
                                 .frame(height: 180)
                                 
-                                // Текстовые подписи высот по оси X
                                 VStack {
                                     Spacer()
                                     HStack {
@@ -169,81 +181,207 @@ struct ProfileView: View {
             NotificationsView()
                 .environmentObject(viewModel)
         }
+        .sheet(isPresented: $showSettings) {
+            AccountSettingsView()
+                .environmentObject(viewModel)
+        }
         .sheet(isPresented: $showFriendsScreen) {
             FriendsView()
                 .environmentObject(viewModel)
         }
-        .sheet(isPresented: $showSettings) { 
-                    AccountSettingsView()
-                        .environmentObject(viewModel)
-                }
-    }
-}
-
-// MARK: - Вспомогательные компоненты
-
-struct ProfileStatTile: View {
-    let icon: String
-    let title: String
-    let value: String
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.white.opacity(0.05))
-                    .frame(width: 40, height: 40)
-                Image(systemName: icon)
-                    .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
-            }
-            
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .font(.system(size: 14))
-                    .foregroundColor(.white.opacity(0.6))
-                Text(value)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.white)
-            }
+        .sheet(isPresented: $showPeaksScreen) {
+            PeaksView()
+                .environmentObject(viewModel)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(15)
-        .background(Color.white.opacity(0.03))
-        .cornerRadius(20)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(Color.white.opacity(0.05), lineWidth: 1)
-        )
+        .sheet(isPresented: $showReviewsScreen) {
+            ReviewsView()
+                .environmentObject(viewModel)
+        }
+        .sheet(isPresented: $showAchievementsScreen) {
+            AchievementsView()
+                .environmentObject(viewModel)
+        }
     }
 }
 
+
+// MARK: - ВСПОРЕЗАТЕЛЬНЫЕ КОМПОНЕНТЫ И ЭКРАНЫ
+
+/// Компонент для отображения точки на графике
 struct ChartDot: View {
-    let x: CGFloat
-    let y: CGFloat
+    var x: CGFloat
+    var y: CGFloat
+    
     var body: some View {
         Circle()
             .fill(Color(red: 0.2, green: 0.8, blue: 0.5))
             .frame(width: 8, height: 8)
             .position(x: x, y: y)
-            .shadow(color: Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.5), radius: 4)
     }
 }
 
-// MARK: - Превью
-#Preview {
-    let mockViewModel = AuthViewModel()
-    mockViewModel.currentUserData = [
-        "username": "Dias",
-        "email": "dias@example.com",
-        "conqueredPeaks": ["Peak1", "Peak2", "Peak3"],
-        "reviews": ["Review1", "Review2", "Review3"],
-        "friends": ["Chingis"],
-        "achievements": ["Medal1", "Medal2"]
-    ]
-    mockViewModel.incomingRequests = [
-        ["fromUsername": "Chingis", "fromID": "123", "id": "req1"]
-    ]
+// MARK: - ЭКРАНЫ С КНОПКОЙ НАЗАД СВЕРХУ СЛЕВА
+
+/// Экран "Мои вершины"
+struct PeaksView: View {
+    @EnvironmentObject var viewModel: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
     
-    return ProfileView()
-        .environmentObject(mockViewModel)
+    var body: some View {
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Верхняя панель с кнопкой «Назад»
+                HStack {
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Circle())
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                
+                let conqueredPeaks = viewModel.conqueredPeakNames
+                
+                if conqueredPeaks.isEmpty {
+                    Spacer()
+                    
+                    VStack(spacing: 14) {
+                        Image(systemName: "mountain.2.fill")
+                            .font(.system(size: 46))
+                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                        
+                        Text("Пока нет покорённых вершин")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        
+                        Text("Когда вы отметите вершину на карте, она появится здесь.")
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                            .foregroundColor(.white.opacity(0.55))
+                            .padding(.horizontal, 32)
+                    }
+                    
+                    Spacer()
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 12) {
+                            ForEach(conqueredPeaks, id: \.self) { peakName in
+                                HStack(spacing: 12) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .fill(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.16))
+                                            .frame(width: 42, height: 42)
+                                        
+                                        Image(systemName: "mountain.2.fill")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                                    }
+                                    
+                                    Text(peakName)
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .lineLimit(2)
+                                    
+                                    Image(systemName: "checkmark.seal.fill")
+                                        .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                                }
+                                .padding(14)
+                                .background(Color.white.opacity(0.04))
+                                .cornerRadius(16)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                                )
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 24)
+                        .padding(.bottom, 40)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Экран "Отзывы"
+struct ReviewsView: View {
+    @EnvironmentObject var viewModel: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Верхняя панель с кнопкой «Назад»
+                HStack {
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Circle())
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                
+                Spacer()
+                
+                Text("Экран: Отзывы")
+                    .foregroundColor(.white)
+                    .font(.title2)
+                
+                Spacer()
+            }
+        }
+    }
+}
+
+/// Экран "Достижения"
+struct AchievementsView: View {
+    @EnvironmentObject var viewModel: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                // Верхняя панель с кнопкой «Назад»
+                HStack {
+                    Button(action: { dismiss() }) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Circle())
+                    }
+                    Spacer()
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                
+                Spacer()
+                
+                Text("Экран: Достижения")
+                    .foregroundColor(.white)
+                    .font(.title2)
+                
+                Spacer()
+            }
+        }
+    }
 }

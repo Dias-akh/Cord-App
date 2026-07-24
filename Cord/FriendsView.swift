@@ -15,20 +15,28 @@ struct FriendsView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ВЕРХНЯЯ ПАНЕЛЬ (Хедер)
+                // ВЕРХНЯЯ ПАНЕЛЬ (Хедер с обновленной кнопкой "Назад")
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.left")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundColor(.white.opacity(0.6))
-                            .frame(width: 30, height: 30)
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Color.white.opacity(0.08))
+                            .clipShape(Circle())
                     }
+                    
                     Spacer()
+                    
                     Text("Друзья")
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.system(size: 18, weight: .bold))
                         .foregroundColor(.white)
+                    
                     Spacer()
-                    Image(systemName: "chevron.left").opacity(0)
+                    
+                    // Симметричный элемент для точной центровки заголовка
+                    Color.clear
+                        .frame(width: 38, height: 38)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
@@ -104,7 +112,7 @@ struct FriendsView: View {
                                 .stroke(Color.white.opacity(0.04), lineWidth: 1)
                         )
                         
-                        // БЛОК 2: СПИСОК ДРУЗЕЙ (ОБНОВЛЕННЫЙ)
+                        // БЛОК 2: СПИСОК ДРУЗЕЙ
                         VStack(alignment: .leading, spacing: 16) {
                             Text("МОИ ДРУЗЬЯ")
                                 .font(.system(size: 11, weight: .bold))
@@ -126,7 +134,6 @@ struct FriendsView: View {
                                 .padding(.vertical, 40)
                             } else {
                                 VStack(spacing: 12) {
-                                    // Перебираем уже готовые объекты друзей
                                     ForEach(viewModel.friendsList) { friend in
                                         HStack(spacing: 14) {
                                             // Аватарка с индикатором статуса
@@ -139,7 +146,7 @@ struct FriendsView: View {
                                                             .foregroundColor(.white.opacity(0.3))
                                                     )
                                                 
-                                                // Живой индикатор сети
+                                                // Индикатор сети
                                                 Circle()
                                                     .fill(friend.isOnline ? Color(red: 0.2, green: 0.8, blue: 0.5) : Color.gray)
                                                     .frame(width: 12, height: 12)
@@ -147,12 +154,10 @@ struct FriendsView: View {
                                             }
                                             
                                             VStack(alignment: .leading, spacing: 2) {
-                                                // ТЕПЕРЬ ТУТ КРАСИВЫЙ ЮЗЕРНЕЙМ!
                                                 Text("@\(friend.username)")
                                                     .font(.system(size: 15, weight: .semibold))
                                                     .foregroundColor(.white)
                                                 
-                                                // Динамический текст статуса
                                                 Text(friend.isOnline ? "В сети" : "Не в сети")
                                                     .font(.system(size: 12))
                                                     .foregroundColor(friend.isOnline ? Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.8) : .white.opacity(0.3))
@@ -175,7 +180,6 @@ struct FriendsView: View {
         .onTapGesture {
             UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
-        // Загружаем данные о друзьях при каждом открытии экрана на всякий случай
         .onAppear {
             viewModel.fetchFriendsDetails()
         }

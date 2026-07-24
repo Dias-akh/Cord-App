@@ -2,6 +2,7 @@ import Foundation
 import FirebaseAuth
 import Combine
 import FirebaseFirestore
+import Network
 
 // Состояния авторизации приложения для предотвращения мерцания экрана
 enum AuthState {
@@ -15,6 +16,12 @@ struct FriendModel: Identifiable, Hashable {
     let id: String         // UID из Firebase (Document ID)
     let username: String   // Юзернейм
     let isOnline: Bool     // Статус присутствия
+}
+
+struct PendingConqueredPeak: Codable, Equatable {
+    let uid: String
+    let peakName: String
+    let createdAt: Date
 }
 
 class AuthViewModel: ObservableObject {
@@ -44,6 +51,27 @@ class AuthViewModel: ObservableObject {
         let peaks = currentUserData?["conqueredPeaks"] as? [String] ?? []
         return peaks.count
     }
+    
+    var conqueredPeakNames: [String] {
+        currentUserData?["conqueredPeaks"] as? [String] ?? []
+    }
+    // ДОБАВЛЕНО: Возвращает количество оставленных/полученных отзывов
+    var reviewsCount: Int {
+        let reviews = currentUserData?["reviews"] as? [String] ?? []
+        return reviews.count
+    }
+        
+    // ДОБАВЛЕНО: Возвращает количество открытых достижений
+    var achievementsCount: Int {
+        let achievements = currentUserData?["achievements"] as? [String] ?? []
+        return achievements.count
+    }
+        
+    // ДОБАВЛЕНО: Возвращает количество друзей (длина массива, который чистится от фантомов)
+    var friendsCount: Int {
+        let friends = currentUserData?["friends"] as? [String] ?? []
+        return friends.count
+    }
         
     // 2. Генерирует массив точек для графика на основе количества вершин.
     var peakStatisticsData: [Double] {
@@ -62,6 +90,9 @@ class AuthViewModel: ObservableObject {
     private var currentUserListener: ListenerRegistration?
     private var requestsListener: ListenerRegistration?
     private var friendsListener: ListenerRegistration?
+    private let networkMonitor = NWPathMonitor()
+    private let networkQueue = DispatchQueue(label: "ConqueredPeaksNetworkMonitor")
+    private var isOnline = true
     
     // ДОБАВЛЕНО: Управление слушателем маркетплейса
     private var marketplaceListener: ListenerRegistration?
@@ -69,14 +100,22 @@ class AuthViewModel: ObservableObject {
     // Внутренний кэш для отслеживания изменений в списке друзей
     private var lastObservedFriendsList: [String] = []
     
+    private var pendingConqueredPeaksURL: URL {
+        let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        return directory.appendingPathComponent("pending_conquered_peaks.json")
+    }
+    
     // MARK: - Инициализатор
     init() {
+        setupNetworkMonitor()
+        
         self.authListenerHandle = Auth.auth().addStateDidChangeListener { [weak self] _, user in
             guard let self = self else { return }
             
             if let user = user {
                 self.listenToCurrentUserProfile(uid: user.uid)
                 self.fetchMarketplaceItems() // ДОБАВЛЕНО: Загружаем маркетплейс при входе
+                self.flushPendingConqueredPeaks()
             } else {
                 DispatchQueue.main.async {
                     self.cleanAllListeners()
@@ -95,6 +134,7 @@ class AuthViewModel: ObservableObject {
             Auth.auth().removeStateDidChangeListener(handle)
         }
         cleanAllListeners()
+        networkMonitor.cancel()
     }
     
     private func cleanAllListeners() {
@@ -102,6 +142,105 @@ class AuthViewModel: ObservableObject {
         requestsListener?.remove()
         friendsListener?.remove()
         marketplaceListener?.remove() // ДОБАВЛЕНО: Останавливаем прослушивание
+    }
+    
+    private func setupNetworkMonitor() {
+        networkMonitor.pathUpdateHandler = { [weak self] path in
+            guard let self = self else { return }
+            
+            DispatchQueue.main.async {
+                self.isOnline = path.status == .satisfied
+                
+                if self.isOnline {
+                    self.flushPendingConqueredPeaks()
+                }
+            }
+        }
+        networkMonitor.start(queue: networkQueue)
+    }
+    
+    private func loadPendingConqueredPeaks() -> [PendingConqueredPeak] {
+        guard let data = try? Data(contentsOf: pendingConqueredPeaksURL),
+              let peaks = try? JSONDecoder().decode([PendingConqueredPeak].self, from: data) else {
+            return []
+        }
+        
+        return peaks
+    }
+    
+    private func savePendingConqueredPeaks(_ peaks: [PendingConqueredPeak]) {
+        guard let data = try? JSONEncoder().encode(peaks) else { return }
+        try? data.write(to: pendingConqueredPeaksURL, options: .atomic)
+    }
+    
+    private func enqueuePendingConqueredPeak(uid: String, peakName: String) {
+        var pendingPeaks = loadPendingConqueredPeaks()
+        
+        guard !pendingPeaks.contains(where: { $0.uid == uid && $0.peakName == peakName }) else {
+            return
+        }
+        
+        pendingPeaks.append(PendingConqueredPeak(uid: uid, peakName: peakName, createdAt: Date()))
+        savePendingConqueredPeaks(pendingPeaks)
+    }
+    
+    private func removePendingConqueredPeak(_ peak: PendingConqueredPeak) {
+        let filteredPeaks = loadPendingConqueredPeaks().filter { $0 != peak }
+        savePendingConqueredPeaks(filteredPeaks)
+    }
+    
+    private func hasPendingConqueredPeak(uid: String, peakName: String) -> Bool {
+        loadPendingConqueredPeaks().contains { $0.uid == uid && $0.peakName == peakName }
+    }
+    
+    private func addConqueredPeakLocally(_ peakName: String) {
+        var data = currentUserData ?? [:]
+        var peaks = data["conqueredPeaks"] as? [String] ?? []
+        
+        if !peaks.contains(peakName) {
+            peaks.append(peakName)
+            data["conqueredPeaks"] = peaks
+            currentUserData = data
+        }
+    }
+    
+    private func pendingPeakNames(for uid: String) -> [String] {
+        loadPendingConqueredPeaks()
+            .filter { $0.uid == uid }
+            .map { $0.peakName }
+    }
+    
+    private func dataMergingPendingPeaks(_ data: [String: Any], uid: String) -> [String: Any] {
+        var mergedData = data
+        var peaks = mergedData["conqueredPeaks"] as? [String] ?? []
+        
+        for peakName in pendingPeakNames(for: uid) where !peaks.contains(peakName) {
+            peaks.append(peakName)
+        }
+        
+        mergedData["conqueredPeaks"] = peaks
+        return mergedData
+    }
+    
+    private func flushPendingConqueredPeaks() {
+        guard isOnline, let currentUID = Auth.auth().currentUser?.uid else { return }
+        
+        let pendingPeaks = loadPendingConqueredPeaks().filter { $0.uid == currentUID }
+        guard !pendingPeaks.isEmpty else { return }
+        
+        for peak in pendingPeaks {
+            db.collection("users").document(peak.uid).updateData([
+                "conqueredPeaks": FieldValue.arrayUnion([peak.peakName])
+            ]) { [weak self] error in
+                DispatchQueue.main.async {
+                    if let error = error {
+                        print("Не удалось отправить покорённую вершину \(peak.peakName): \(error.localizedDescription)")
+                    } else {
+                        self?.removePendingConqueredPeak(peak)
+                    }
+                }
+            }
+        }
     }
     
     // MARK: - ДОБАВЛЕНО: Загрузка Маркетплейса
@@ -150,8 +289,9 @@ class AuthViewModel: ObservableObject {
             }
             
             DispatchQueue.main.async {
-                self.currentUserData = data
+                self.currentUserData = self.dataMergingPendingPeaks(data, uid: uid)
                 self.authState = .authenticated
+                self.flushPendingConqueredPeaks()
                 
                 if let currentOnline = data["isOnline"] as? Bool, !currentOnline {
                     self.setUserOnlineStatus(uid: uid, isOnline: true)
@@ -472,5 +612,38 @@ class AuthViewModel: ObservableObject {
         db.collection("friend_requests").document(requestID).delete { error in
             if let error = error { print("Ошибка отклонения запроса: \(error.localizedDescription)") }
         }
+    }
+    
+    func markPeakAsConquered(_ peakName: String, completion: @escaping (Bool, String) -> Void) {
+        guard let currentUID = Auth.auth().currentUser?.uid else {
+            completion(false, "Ошибка авторизации")
+            return
+        }
+        
+        let cleanedPeakName = peakName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedPeakName.isEmpty else {
+            completion(false, "Название вершины пустое")
+            return
+        }
+        
+        if conqueredPeakNames.contains(cleanedPeakName) {
+            completion(false, "Эта вершина уже есть в разделе «Мои вершины»")
+            return
+        }
+        
+        if hasPendingConqueredPeak(uid: currentUID, peakName: cleanedPeakName) {
+            addConqueredPeakLocally(cleanedPeakName)
+            completion(true, "Вершина уже сохранена на телефоне и отправится в БД при появлении сети")
+            return
+        }
+        
+        enqueuePendingConqueredPeak(uid: currentUID, peakName: cleanedPeakName)
+        addConqueredPeakLocally(cleanedPeakName)
+        flushPendingConqueredPeaks()
+        
+        let message = isOnline
+            ? "Вершина добавлена в «Мои вершины»"
+            : "Вершина сохранена на телефоне и отправится в БД при появлении сети"
+        completion(true, message)
     }
 }
