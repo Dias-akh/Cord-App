@@ -262,6 +262,8 @@ struct MainMapView: View {
         
         // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
         Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
+        Peak(name: "Пик Карнизный 4075 м", coordinate: CLLocationCoordinate2D(latitude: 43.011832, longitude: 76.945988), imageName: "elite_peaks"),
+        Peak(name: "Поляна Терра", coordinate: CLLocationCoordinate2D(latitude: 43.046532, longitude: 76.912692), imageName: "girly_peaks"),
         Peak(name: "Гора Еловая 2330 м", coordinate: CLLocationCoordinate2D(latitude: 43.168261, longitude: 77.097995),imageName: "girly_peaks"),
         Peak(name: "Гора Мохнатка 2280 м", coordinate: CLLocationCoordinate2D(latitude: 43.149821, longitude: 77.050499),imageName: "girly_peaks"),
         Peak(name: "Гора Тыныштау 2150 м", coordinate: CLLocationCoordinate2D(latitude: 43.169113, longitude: 77.086730),imageName: "girly_peaks"),
