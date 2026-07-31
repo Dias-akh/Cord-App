@@ -10,15 +10,15 @@ struct RescueConfirmationView: View {
                 Image(systemName: "checkmark.shield.fill")
                     .font(.system(size: 60))
                     .foregroundColor(.white)
-                Text("Сигнал передан")
+                Text(L10n.t("sos.signalSent"))
                     .font(.title).bold()
                     .foregroundColor(.white)
-                Text("Ваши координаты переданы. Оставайтесь на текущем месте - это поможет вас быстрее найти.")
+                Text(L10n.t("sos.signalSentMessage"))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.white)
                     .padding(.horizontal, 32)
                 
-                Button("Понятно") { onDismiss() }
+                Button(L10n.t("sos.gotIt")) { onDismiss() }
                     .padding()
                     .background(Color.white)
                     .foregroundColor(.green)
@@ -32,4 +32,3 @@ struct RescueConfirmationView: View {
 //
 //  Created by Dauren on 7/17/26.
 //
-

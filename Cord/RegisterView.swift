@@ -19,7 +19,7 @@ struct RegisterView: View {
                             .scaledToFit()
                             .frame(width: 180, height: 180)
                         
-                        Text("Создать новый аккаунт")
+                        Text(L10n.t("auth.createNewAccount"))
                             .font(.subheadline)
                             .foregroundColor(.gray)
                     }
@@ -30,7 +30,7 @@ struct RegisterView: View {
                     VStack(spacing: 12) {
                         HStack(spacing: 12) {
                             Image(systemName: "person").foregroundColor(.white.opacity(0.7))
-                            TextField("Имя пользователя", text: $viewModel.username)
+                            TextField(L10n.t("auth.username"), text: $viewModel.username)
                                 .foregroundColor(.white)
                                 .autocapitalization(.none)
                                 .disableAutocorrection(true)
@@ -42,7 +42,7 @@ struct RegisterView: View {
                         
                         HStack(spacing: 12) {
                             Image(systemName: "envelope").foregroundColor(.white.opacity(0.7))
-                            TextField("Email", text: $viewModel.email)
+                            TextField(L10n.t("auth.email"), text: $viewModel.email)
                                 .foregroundColor(.white)
                                 .autocapitalization(.none)
                                 .keyboardType(.emailAddress)
@@ -55,7 +55,7 @@ struct RegisterView: View {
                         
                         HStack(spacing: 12) {
                             Image(systemName: "lock").foregroundColor(.white.opacity(0.7))
-                            SecureField("Пароль", text: $viewModel.password)
+                            SecureField(L10n.t("auth.password"), text: $viewModel.password)
                                 .foregroundColor(.white)
                                 .submitLabel(.done)
                         }
@@ -78,7 +78,7 @@ struct RegisterView: View {
                         hideKeyboard()
                         viewModel.register()
                     }) {
-                        Text("Создать Аккаунт")
+                        Text(L10n.t("auth.createAccount"))
                             .font(.system(size: 16, weight: .bold))
                             .foregroundColor(.green)
                             .frame(maxWidth: .infinity)
@@ -94,8 +94,8 @@ struct RegisterView: View {
                     // Кнопка Вернуться к Входу
                     Button(action: { showRegistration = false }) {
                         VStack(spacing: 4) {
-                            Text("У вас уже есть аккаунт?").font(.system(size: 13)).foregroundColor(.gray)
-                            Text("Войти").font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
+                            Text(L10n.t("auth.alreadyHaveAccount")).font(.system(size: 13)).foregroundColor(.gray)
+                            Text(L10n.t("auth.login")).font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
                         }
                     }
                     .padding(.top, 15)

@@ -16,12 +16,14 @@ struct CheckListView: View {
     
     @State private var showSettings = false
     
-    let instructions = [
-        SOSInstruction(title: "Вывих или растяжение", content: "Обеспечьте полный покой пострадавшей конечности. Приложите холод на 15-20 минут. Наложите фиксирующую повязку, но не перетягивайте слишком сильно."),
-        SOSInstruction(title: "Сильное кровотечение", content: "Наложите давящую повязку. Если кровотечение артериальное (алая кровь бьет фонтаном), наложите жгут выше раны и запишите время наложения."),
-        SOSInstruction(title: "Укус змеи", content: "Обеспечьте полную неподвижность. Пейте как можно больше воды. Не пытайтесь отсасывать яд или прижигать рану. Срочно вызывайте спасателей."),
-        SOSInstruction(title: "Тепловой удар", content: "Перенесите человека в тень или прохладное место. Расстегните одежду, смачивайте кожу прохладной водой. Дайте попить подсоленной воды.")
-    ]
+    private var instructions: [SOSInstruction] {
+        [
+            SOSInstruction(title: L10n.t("sos.dislocationTitle"), content: L10n.t("sos.dislocationContent")),
+            SOSInstruction(title: L10n.t("sos.bleedingTitle"), content: L10n.t("sos.bleedingContent")),
+            SOSInstruction(title: L10n.t("sos.snakeTitle"), content: L10n.t("sos.snakeContent")),
+            SOSInstruction(title: L10n.t("sos.heatstrokeTitle"), content: L10n.t("sos.heatstrokeContent"))
+        ]
+    }
     
     @State private var startDate = Date()
     private let cycleDuration = 5.0
@@ -81,7 +83,7 @@ struct CheckListView: View {
                                 sosManager.triggerSOS()
                             }
                         }) {
-                            Text(sosManager.isBroadcasting ? "ОТМЕНА" : "SOS")
+                            Text(sosManager.isBroadcasting ? L10n.t("sos.cancel") : "SOS")
                                 .font(.system(size: sosManager.isBroadcasting ? 34 : 54, weight: .bold, design: .rounded))
                                 .foregroundColor(sosColor)
                                 .shadow(color: sosColor.opacity(0.5), radius: 15)
@@ -94,7 +96,7 @@ struct CheckListView: View {
                 
                 // БЛОК ИНСТРУКЦИЙ
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Инструкции по выживанию")
+                    Text(L10n.t("sos.instructions"))
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.white.opacity(0.3))
                         .padding(.leading, 5)

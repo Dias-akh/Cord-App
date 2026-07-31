@@ -190,8 +190,8 @@ class AuthViewModel: ObservableObject {
             guard granted else { return }
             
             let content = UNMutableNotificationContent()
-            content.title = "Вершина ждёт отправки"
-            content.body = "\(peakName) сохранена на телефоне. Когда появится интернет, откройте Cord, чтобы отправить её в БД."
+            content.title = L10n.t("map.peakSavedOffline")
+            content.body = "\(L10n.place(peakName))"
             content.sound = .default
             
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 10, repeats: false)
@@ -332,7 +332,7 @@ class AuthViewModel: ObservableObject {
     // MARK: - Регистрация
     func register() {
         guard !email.isEmpty, !password.isEmpty, !username.isEmpty else {
-            self.errorMessage = "Заполните все поля"
+            self.errorMessage = L10n.t("auth.fillAllFields")
             return
         }
         
@@ -347,7 +347,7 @@ class AuthViewModel: ObservableObject {
             }
             
             if let documents = snapshot?.documents, !documents.isEmpty {
-                DispatchQueue.main.async { self.errorMessage = "Этот никнейм уже занят. Придумайте другой." }
+                DispatchQueue.main.async { self.errorMessage = L10n.t("auth.usernameTaken") }
                 return
             }
             
@@ -386,7 +386,7 @@ class AuthViewModel: ObservableObject {
     // MARK: - Вход
     func login() {
         guard !email.isEmpty, !password.isEmpty else {
-            self.errorMessage = "Заполните email и пароль"
+            self.errorMessage = L10n.t("auth.fillEmailPassword")
             return
         }
         self.errorMessage = ""
@@ -463,7 +463,7 @@ class AuthViewModel: ObservableObject {
                     let loadedFriends = documents.map { doc -> FriendModel in
                         let data = doc.data()
                         let uid = doc.documentID
-                        let name = data["username"] as? String ?? "Без имени"
+                        let name = data["username"] as? String ?? L10n.t("profile.unnamed")
                         let online = data["isOnline"] as? Bool ?? false
                         
                         return FriendModel(id: uid, username: name, isOnline: online)
@@ -500,18 +500,18 @@ class AuthViewModel: ObservableObject {
         let cleanedUsername = targetUsername.trimmingCharacters(in: .whitespacesAndNewlines)
         
         guard !cleanedUsername.isEmpty else {
-            completion(false, "Введите никнейм")
+            completion(false, L10n.t("friends.enterNickname"))
             return
         }
         
         guard let currentUID = Auth.auth().currentUser?.uid,
               let currentUsername = currentUserData?["username"] as? String else {
-            completion(false, "Ошибка авторизации")
+            completion(false, L10n.t("auth.authError"))
             return
         }
         
         if cleanedUsername == currentUsername {
-            completion(false, "Вы не можете добавить самого себя")
+            completion(false, L10n.t("friends.cantAddSelf"))
             return
         }
         
@@ -524,7 +524,7 @@ class AuthViewModel: ObservableObject {
             }
             
             guard let documents = snapshot?.documents, let targetDoc = documents.first else {
-                completion(false, "Пользователь с никнеймом @\(cleanedUsername) не найден")
+                completion(false, L10n.formatted("friends.notFound", cleanedUsername))
                 return
             }
             
@@ -532,7 +532,7 @@ class AuthViewModel: ObservableObject {
             
             let currentFriends = self.currentUserData?["friends"] as? [String] ?? []
             if currentFriends.contains(targetUID) {
-                completion(false, "Этот пользователь уже у вас в друзьях")
+                completion(false, L10n.t("friends.alreadyFriends"))
                 return
             }
             
@@ -543,7 +543,7 @@ class AuthViewModel: ObservableObject {
                 .getDocuments { requestSnapshot, requestError in
                     
                     if let documents = requestSnapshot?.documents, !documents.isEmpty {
-                        completion(false, "Запрос этому пользователю уже отправлен")
+                        completion(false, L10n.t("friends.requestAlreadySent"))
                         return
                     }
                     
@@ -559,7 +559,7 @@ class AuthViewModel: ObservableObject {
                         if let error = error {
                             completion(false, "Не удалось отправить запрос: \(error.localizedDescription)")
                         } else {
-                            completion(true, "Запрос в друзья успешно отправлен @\(cleanedUsername)!")
+                            completion(true, L10n.formatted("friends.requestSent", cleanedUsername))
                         }
                     }
                 }
@@ -603,7 +603,7 @@ class AuthViewModel: ObservableObject {
         guard let requestID = request["id"] as? String,
               let fromUID = request["fromID"] as? String,
               let currentUID = Auth.auth().currentUser?.uid else {
-            completion(false, "Ошибка данных запроса")
+            completion(false, L10n.t("friends.badRequestData"))
             return
         }
         
@@ -622,7 +622,7 @@ class AuthViewModel: ObservableObject {
             if let error = error {
                 completion(false, "Ошибка подтверждения: \(error.localizedDescription)")
             } else {
-                completion(true, "Запрос принят! Вы теперь друзья.")
+                completion(true, L10n.t("friends.accepted"))
             }
         }
     }
@@ -637,24 +637,24 @@ class AuthViewModel: ObservableObject {
     
     func markPeakAsConquered(_ peakName: String, completion: @escaping (Bool, String) -> Void) {
         guard let currentUID = Auth.auth().currentUser?.uid else {
-            completion(false, "Ошибка авторизации")
+            completion(false, L10n.t("auth.authError"))
             return
         }
         
         let cleanedPeakName = peakName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanedPeakName.isEmpty else {
-            completion(false, "Название вершины пустое")
+            completion(false, L10n.t("map.emptyPeakName"))
             return
         }
         
         if conqueredPeakNames.contains(cleanedPeakName) {
-            completion(false, "Эта вершина уже есть в разделе «Мои вершины»")
+            completion(false, L10n.t("map.peakAlreadyAdded"))
             return
         }
         
         if hasPendingConqueredPeak(uid: currentUID, peakName: cleanedPeakName) {
             addConqueredPeakLocally(cleanedPeakName)
-            completion(true, "Вершина уже сохранена на телефоне и отправится в БД при появлении сети")
+            completion(true, L10n.t("map.peakPending"))
             return
         }
         
@@ -663,8 +663,8 @@ class AuthViewModel: ObservableObject {
         flushPendingConqueredPeaks()
         
         let message = isOnline
-            ? "Вершина добавлена в «Мои вершины»"
-            : "Вершина сохранена на телефоне и отправится в БД при появлении сети"
+            ? L10n.t("map.peakAdded")
+            : L10n.t("map.peakSavedOffline")
         completion(true, message)
     }
 }

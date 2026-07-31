@@ -7,6 +7,7 @@ enum ItemType {
 
 struct StoreView: View {
     @ObservedObject var viewModel: AuthViewModel
+    @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     @State private var selectedTab: ItemType = .tour
     @State private var searchText = ""
     
@@ -35,10 +36,10 @@ struct StoreView: View {
             
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Маркетплейс")
+                        Text(L10n.t("store.title"))
                             .font(.system(size: 28, weight: .bold))
                             .foregroundColor(.white)
-                        Text(selectedTab == .tour ? "Найди свой идеальный тур" : "Профессиональное снаряжение")
+                        Text(selectedTab == .tour ? L10n.t("store.toursSubtitle") : L10n.t("store.gearSubtitle"))
                             .font(.system(size: 14))
                             .foregroundColor(.white.opacity(0.5))
                     }
@@ -49,14 +50,14 @@ struct StoreView: View {
                 
             
                 HStack(spacing: 0) {
-                    TabButton(title: "Услуги", active: selectedTab == .tour, namespace: activeTabNamespace) {
+                    TabButton(title: L10n.t("store.services"), active: selectedTab == .tour, namespace: activeTabNamespace) {
                         hideKeyboard()
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                             selectedTab = .tour
                         }
                     }
                     
-                    TabButton(title: "Оборудование", active: selectedTab == .gear, namespace: activeTabNamespace) {
+                    TabButton(title: L10n.t("store.gear"), active: selectedTab == .gear, namespace: activeTabNamespace) {
                         hideKeyboard()
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                             selectedTab = .gear
@@ -74,7 +75,7 @@ struct StoreView: View {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.white.opacity(0.4))
                     
-                    TextField("Поиск по названию...", text: $searchText)
+                    TextField(L10n.t("store.search"), text: $searchText)
                         .foregroundColor(.white)
                         .accentColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                     

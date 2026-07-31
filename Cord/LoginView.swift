@@ -19,7 +19,7 @@ struct LoginView: View {
                             .scaledToFit()
                             .frame(width: 200, height: 200)
                         
-                        Text("С возвращением!")
+                        Text(L10n.t("auth.welcomeBack"))
                             .font(.subheadline)
                             .foregroundColor(.gray)
                     }
@@ -30,7 +30,7 @@ struct LoginView: View {
                     VStack(spacing: 14) {
                         HStack(spacing: 12) {
                             Image(systemName: "person").foregroundColor(.white.opacity(0.7))
-                            TextField("Имя пользователя", text: $viewModel.email)
+                            TextField(L10n.t("auth.username"), text: $viewModel.email)
                                 .foregroundColor(.white)
                                 .autocapitalization(.none)
                                 .disableAutocorrection(true)
@@ -42,7 +42,7 @@ struct LoginView: View {
                         
                         HStack(spacing: 12) {
                             Image(systemName: "lock").foregroundColor(.white.opacity(0.7))
-                            SecureField("Пароль", text: $viewModel.password)
+                            SecureField(L10n.t("auth.password"), text: $viewModel.password)
                                 .foregroundColor(.white)
                                 .submitLabel(.done) // Кнопка "Готово" на клавиатуре
                         }
@@ -65,7 +65,7 @@ struct LoginView: View {
                         hideKeyboard() // Прячем клаву при нажатии
                         viewModel.login()
                     }) {
-                        Text("Войти")
+                        Text(L10n.t("auth.login"))
                             .font(.system(size: 16, weight: .bold))
                             .foregroundColor(.green)
                             .frame(maxWidth: .infinity)
@@ -81,8 +81,8 @@ struct LoginView: View {
                     // Кнопка перехода на регистрацию
                     Button(action: { showRegistration = true }) {
                         VStack(spacing: 4) {
-                            Text("Еще не с нами?").font(.system(size: 13)).foregroundColor(.gray)
-                            Text("Создать Аккаунт").font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
+                            Text(L10n.t("auth.notWithUs")).font(.system(size: 13)).foregroundColor(.gray)
+                            Text(L10n.t("auth.createAccount")).font(.system(size: 14, weight: .bold)).foregroundColor(.green).underline()
                         }
                     }
                     .padding(.top, 20)

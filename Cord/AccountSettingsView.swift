@@ -19,6 +19,7 @@ struct AccountSettingsView: View {
     
     // 1. БИОМЕТРИЯ: Сохраняем настройку Face ID в память устройства
     @AppStorage("isFaceIDEnabled") private var isFaceIDEnabled: Bool = false
+    @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     
     // 2. СМЕНА ПАРОЛЯ: Состояния для алерта сброса пароля
     @State private var showResetAlert: Bool = false
@@ -44,13 +45,13 @@ struct AccountSettingsView: View {
                         
                         // СЕКЦИЯ 1: ЛИЧНЫЕ ДАННЫЕ
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("ЛИЧНЫЕ ДАННЫЕ")
+                            Text(L10n.t("settings.personalData"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(.white.opacity(0.4))
                                 .padding(.leading, 12)
                             
                             VStack(spacing: 0) {
-                                TextField("Имя пользователя", text: $username)
+                                TextField(L10n.t("auth.username"), text: $username)
                                     .foregroundColor(.white)
                                     .autocorrectionDisabled()
                                     .padding(.horizontal, 16)
@@ -60,7 +61,7 @@ struct AccountSettingsView: View {
                                     .background(Color.white.opacity(0.1))
                                     .padding(.horizontal, 16)
                                 
-                                TextField("Email", text: $email)
+                                TextField(L10n.t("auth.email"), text: $email)
                                     .foregroundColor(.white.opacity(0.4))
                                     .disabled(true)
                                     .padding(.horizontal, 16)
@@ -72,7 +73,7 @@ struct AccountSettingsView: View {
                         
                         // СЕКЦИЯ 2: БЕЗОПАСНОСТЬ И БИОМЕТРИЯ
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("БЕЗОПАСНОСТЬ")
+                            Text(L10n.t("settings.security"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(.white.opacity(0.4))
                                 .padding(.leading, 12)
@@ -83,7 +84,7 @@ struct AccountSettingsView: View {
                                     HStack {
                                         Image(systemName: "faceid")
                                             .foregroundColor(.white.opacity(0.7))
-                                        Text("Вход по Face ID")
+                                        Text(L10n.t("settings.faceId"))
                                             .foregroundColor(.white)
                                     }
                                 }
@@ -106,7 +107,7 @@ struct AccountSettingsView: View {
                                 }) {
                                     HStack {
                                         Image(systemName: "lock.rotation")
-                                        Text("Сбросить / Изменить пароль")
+                                        Text(L10n.t("settings.resetPassword"))
                                         Spacer()
                                         Image(systemName: "chevron.right")
                                             .font(.system(size: 14))
@@ -121,9 +122,38 @@ struct AccountSettingsView: View {
                             .cornerRadius(12)
                         }
                         
-                        // СЕКЦИЯ 3: КОНФИДЕНЦИАЛЬНОСТЬ (Маст-хэв для App Store)
+                        // СЕКЦИЯ 3: ЯЗЫК
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("О ПРИЛОЖЕНИИ")
+                            Text(L10n.t("settings.language"))
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundColor(.white.opacity(0.4))
+                                .padding(.leading, 12)
+                            
+                            VStack(spacing: 0) {
+                                Picker(selection: $appLanguage) {
+                                    ForEach(AppLanguage.allCases) { language in
+                                        Text(language.title).tag(language.rawValue)
+                                    }
+                                } label: {
+                                    HStack {
+                                        Image(systemName: "globe")
+                                            .foregroundColor(.white.opacity(0.7))
+                                        Text(L10n.t("settings.appLanguage"))
+                                            .foregroundColor(.white)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .tint(.white)
+                                .padding(.horizontal, 16)
+                                .frame(height: 50)
+                            }
+                            .background(Color.white.opacity(0.05))
+                            .cornerRadius(12)
+                        }
+                        
+                        // СЕКЦИЯ 4: КОНФИДЕНЦИАЛЬНОСТЬ (Маст-хэв для App Store)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(L10n.t("settings.about"))
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundColor(.white.opacity(0.4))
                                 .padding(.leading, 12)
@@ -133,7 +163,7 @@ struct AccountSettingsView: View {
                                 Link(destination: URL(string: "https://your-privacy-policy-link.com")!) {
                                     HStack {
                                         Image(systemName: "doc.text")
-                                        Text("Политика конфиденциальности")
+                                        Text(L10n.t("settings.privacyPolicy"))
                                         Spacer()
                                         Image(systemName: "arrow.up.forward.app")
                                             .font(.system(size: 14))
@@ -148,7 +178,7 @@ struct AccountSettingsView: View {
                             .cornerRadius(12)
                         }
                         
-                        // СЕКЦИЯ 4: КНОПКА СОХРАНЕНИЯ ИЗМЕНЕНИЙ ИМЕНИ
+                        // СЕКЦИЯ 5: КНОПКА СОХРАНЕНИЯ ИЗМЕНЕНИЙ ИМЕНИ
                         VStack(spacing: 0) {
                             Button(action: {
                                 updateProfile()
@@ -158,7 +188,7 @@ struct AccountSettingsView: View {
                                         ProgressView().tint(.white)
                                             .padding(.trailing, 5)
                                     }
-                                    Text("Сохранить изменения")
+                                    Text(L10n.t("settings.saveChanges"))
                                         .font(.system(size: 16, weight: .medium))
                                         .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                                     Spacer()
@@ -172,7 +202,7 @@ struct AccountSettingsView: View {
                         .background(Color.white.opacity(0.05))
                         .cornerRadius(12)
                         
-                        // СЕКЦИЯ 5: АККАУНТ (Выход и Удаление)
+                        // СЕКЦИЯ 6: АККАУНТ (Выход и Удаление)
                         VStack(spacing: 0) {
                             // Кнопка Выхода
                             Button(action: {
@@ -180,7 +210,7 @@ struct AccountSettingsView: View {
                             }) {
                                 HStack {
                                     Image(systemName: "rectangle.portrait.and.arrow.right")
-                                    Text("Выйти из аккаунта")
+                                    Text(L10n.t("settings.signOut"))
                                     Spacer()
                                 }
                                 .font(.system(size: 16, weight: .medium))
@@ -204,7 +234,7 @@ struct AccountSettingsView: View {
                                             .padding(.trailing, 5)
                                     }
                                     Image(systemName: "trash")
-                                    Text("Удалить аккаунт навсегда")
+                                    Text(L10n.t("settings.deleteAccount"))
                                     Spacer()
                                 }
                                 .font(.system(size: 16, weight: .medium))
@@ -222,11 +252,11 @@ struct AccountSettingsView: View {
                     .padding(.top, 20)
                 }
             }
-            .navigationTitle("Настройки")
+            .navigationTitle(L10n.t("settings.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Закрыть") {
+                    Button(L10n.t("common.close")) {
                         if username != initialUsername {
                             showDiscardAlert = true
                         } else {
@@ -243,27 +273,27 @@ struct AccountSettingsView: View {
                 self.email = viewModel.currentUserData?["email"] as? String ?? ""
             }
             // АЛЕРТ: Выход без сохранения имени
-            .alert("Несохраненные изменения", isPresented: $showDiscardAlert) {
-                Button("Сохранить") { updateProfile() }
-                Button("Не сохранять", role: .destructive) { dismiss() }
-                Button("Отмена", role: .cancel) {}
+            .alert(L10n.t("settings.unsavedTitle"), isPresented: $showDiscardAlert) {
+                Button(L10n.t("common.save")) { updateProfile() }
+                Button(L10n.t("settings.dontSave"), role: .destructive) { dismiss() }
+                Button(L10n.t("common.cancel"), role: .cancel) {}
             } message: {
-                Text("Вы изменили имя пользователя. Хотите сохранить изменения перед выходом?")
+                Text(L10n.t("settings.unsavedMessage"))
             }
             // АЛЕРТ: Сообщение о сбросе пароля
-            .alert("Сброс пароля", isPresented: $showResetAlert) {
-                Button("OK", role: .cancel) {}
+            .alert(L10n.t("settings.passwordResetTitle"), isPresented: $showResetAlert) {
+                Button(L10n.t("common.ok"), role: .cancel) {}
             } message: {
                 Text(resetAlertMessage)
             }
             // АЛЕРТ: Подтверждение удаления аккаунта (App Store Guideline)
-            .alert("Удаление аккаунта", isPresented: $showDeleteConfirmation) {
-                Button("Удалить", role: .destructive) {
+            .alert(L10n.t("settings.deleteTitle"), isPresented: $showDeleteConfirmation) {
+                Button(L10n.t("common.delete"), role: .destructive) {
                     deleteAccount()
                 }
-                Button("Отмена", role: .cancel) {}
+                Button(L10n.t("common.cancel"), role: .cancel) {}
             } message: {
-                Text("Вы уверены, что хотите навсегда удалить свой аккаунт? Это действие необратимо, все ваши данные будут стерты.")
+                Text(L10n.t("settings.deleteMessage"))
             }
         }
         .preferredColorScheme(.dark)
@@ -303,7 +333,7 @@ struct AccountSettingsView: View {
             if let error = error {
                 resetAlertMessage = "Ошибка: \(error.localizedDescription)"
             } else {
-                resetAlertMessage = "Письмо с инструкциями по смене пароля успешно отправлено на адрес \(email)."
+                resetAlertMessage = L10n.formatted("settings.passwordResetSent", email)
             }
             showResetAlert = true
         }
@@ -326,9 +356,9 @@ struct AccountSettingsView: View {
             // 2. Затем удаляем самого пользователя из Firebase Auth
             user.delete { authError in
                 isDeleting = false
-                if let authError = authError {
+                if authError != nil {
                     // Если пользователь давно не авторизовывался, Firebase потребует зайти в приложение заново (Re-authentication)
-                    resetAlertMessage = "Для удаления аккаунта требуется свежая авторизация. Пожалуйста, перезайдите в приложение и попробуйте снова."
+                    resetAlertMessage = L10n.t("settings.deleteNeedsRecentLogin")
                     showResetAlert = true
                 } else {
                     print("Аккаунт успешно удален!")
@@ -345,7 +375,7 @@ struct AccountSettingsView: View {
         
         // 1. Проверяем поддержку биометрии.
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) {
-            let reason = "Подтвердите личность для включения Face ID"
+            let reason = L10n.t("settings.faceIdReason")
             
             // 2. Вызываем системное окно авторизации
             context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { success, authenticationError in
@@ -362,7 +392,7 @@ struct AccountSettingsView: View {
         } else {
             // Устройство не поддерживает Face ID/Touch ID
             isFaceIDEnabled = false
-            resetAlertMessage = "Биометрия недоступна на этом устройстве или не настроена в системе."
+            resetAlertMessage = L10n.t("settings.biometryUnavailable")
             showResetAlert = true
         }
     }

@@ -48,7 +48,7 @@ struct MarketplaceDetailSheet: View {
                     // 2. ИНФОРМАЦИЯ
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text(item.category == "tour" ? "УСЛУГА / ТУР" : "ОБОРУДОВАНИЕ")
+                            Text(item.category == "tour" ? L10n.t("store.serviceTour") : L10n.t("store.gearUpper"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                                 .padding(.horizontal, 10)
@@ -85,11 +85,11 @@ struct MarketplaceDetailSheet: View {
                             .background(Color.white.opacity(0.1))
                         
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Описание")
+                            Text(L10n.t("store.description"))
                                 .font(.headline)
                                 .foregroundColor(.white)
                             
-                            Text(item.description ?? "Подробная информация доступна у организатора.")
+                            Text(item.description ?? L10n.t("store.defaultDescription"))
                                 .font(.system(size: 15))
                                 .foregroundColor(.white.opacity(0.7))
                                 .lineSpacing(4)
@@ -109,7 +109,7 @@ struct MarketplaceDetailSheet: View {
                 }) {
                     HStack {
                         Image(systemName: "message.fill")
-                        Text("Связаться в WhatsApp")
+                        Text(L10n.t("store.whatsapp"))
                             .bold()
                     }
                     .font(.system(size: 16))
@@ -134,7 +134,7 @@ struct MarketplaceDetailSheet: View {
     
     private func openWhatsApp(phone: String, itemName: String, price: Int) {
         let cleanPhone = phone.replacingOccurrences(of: "[^0-9]", with: "", options: .regularExpression)
-        let message = "Здравствуйте! Меня интересует '\(itemName)' (\(price) ₸) из приложения Cord."
+        let message = L10n.formatted("store.whatsappMessage", itemName, price)
         
         if let encodedMessage = message.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
            let url = URL(string: "https://wa.me/\(cleanPhone)?text=\(encodedMessage)") {

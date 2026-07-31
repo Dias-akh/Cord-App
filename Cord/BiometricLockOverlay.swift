@@ -19,11 +19,11 @@ struct BiometricLockOverlay: View {
                     .foregroundColor(.white.opacity(0.8))
                 
                 VStack(spacing: 8) {
-                    Text("Приложение заблокировано")
+                    Text(L10n.t("biometric.locked"))
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundColor(.white)
                     
-                    Text("Используйте Face ID для продолжения")
+                    Text(L10n.t("biometric.useFaceId"))
                         .font(.system(size: 14))
                         .foregroundColor(.white.opacity(0.5))
                         .multilineTextAlignment(.center)
@@ -36,7 +36,7 @@ struct BiometricLockOverlay: View {
                     Button(action: {
                         authenticate()
                     }) {
-                        Text("Попробовать снова")
+                        Text(L10n.t("biometric.tryAgain"))
                             .font(.system(size: 16, weight: .medium))
                             .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                             .padding(.horizontal, 24)
@@ -68,7 +68,7 @@ struct BiometricLockOverlay: View {
         var error: NSError?
         
         if context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error) {
-            let reason = "Разблокируйте приложение для продолжения"
+            let reason = L10n.t("biometric.unlockReason")
             
             context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: reason) { success, _ in
                 DispatchQueue.main.async {

@@ -194,8 +194,8 @@ class AutoSOSManager: NSObject, ObservableObject {
     
     private func sendSOSNotification(from deviceId: String) {
         let content = UNMutableNotificationContent()
-        content.title = "ВНИМАНИЕ! Сигнал SOS!"
-        content.body = "Рядом с вами кому-то нужна помощь."
+        content.title = L10n.t("sos.notificationTitle")
+        content.body = L10n.t("sos.notificationBody")
         content.sound = UNNotificationSound.defaultCritical
         
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)

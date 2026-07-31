@@ -18,7 +18,7 @@ struct NotificationsView: View {
                 HStack {
                     Image(systemName: "xmark").opacity(0).font(.title3)
                     Spacer()
-                    Text("Уведомления")
+                    Text(L10n.t("notifications.title"))
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
                     Spacer()
@@ -40,7 +40,7 @@ struct NotificationsView: View {
                         Image(systemName: "bell.slash.fill")
                             .font(.system(size: 40))
                             .foregroundColor(.white.opacity(0.15))
-                        Text("У вас пока нет новых уведомлений")
+                        Text(L10n.t("notifications.empty"))
                             .font(.system(size: 14))
                             .foregroundColor(.white.opacity(0.4))
                     }
@@ -52,7 +52,7 @@ struct NotificationsView: View {
                                 // Защита от выхода за границы массива при быстром удалении элементов бэкендом
                                 if index < viewModel.incomingRequests.count {
                                     let request = viewModel.incomingRequests[index]
-                                    let senderName = request["fromUsername"] as? String ?? "Пользователь"
+                                    let senderName = request["fromUsername"] as? String ?? L10n.t("friends.defaultUser")
                                     
                                     HStack(spacing: 16) {
                                         Circle()
@@ -67,7 +67,7 @@ struct NotificationsView: View {
                                             Text("@\(senderName)")
                                                 .font(.system(size: 16, weight: .semibold))
                                                 .foregroundColor(.white)
-                                            Text("Хочет добавить вас в друзья")
+                                            Text(L10n.t("friends.wantsToAdd"))
                                                 .font(.system(size: 13))
                                                 .foregroundColor(.white.opacity(0.5))
                                         }
@@ -83,7 +83,7 @@ struct NotificationsView: View {
                                                     showAlert = true
                                                 }
                                             }) {
-                                                Text("Принять")
+                                                Text(L10n.t("friends.accept"))
                                                     .font(.system(size: 13, weight: .bold))
                                                     .foregroundColor(.black)
                                                     .frame(minWidth: 75, minHeight: 32)
@@ -123,9 +123,9 @@ struct NotificationsView: View {
         // ИСПРАВЛЕНО: Всплывающее окно для вывода статуса добавления в друзья
         .alert(isPresented: $showAlert) {
             Alert(
-                title: Text("Друзья"),
+                title: Text(L10n.t("friends.title")),
                 message: Text(alertMessage),
-                dismissButton: .default(Text("ОК"))
+                dismissButton: .default(Text(L10n.t("common.ok")))
             )
         }
     }

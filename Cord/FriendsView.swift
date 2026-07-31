@@ -28,7 +28,7 @@ struct FriendsView: View {
                     
                     Spacer()
                     
-                    Text("Друзья")
+                    Text(L10n.t("friends.title"))
                         .font(.system(size: 18, weight: .bold))
                         .foregroundColor(.white)
                     
@@ -47,7 +47,7 @@ struct FriendsView: View {
                         
                         // БЛОК 1: ОТПРАВКА ЗАПРОСА
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("ДОБАВИТЬ НОВОГО ДРУГА")
+                            Text(L10n.t("friends.addNew"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(.white.opacity(0.3))
                                 .padding(.leading, 4)
@@ -58,7 +58,7 @@ struct FriendsView: View {
                                         .font(.system(size: 16, weight: .medium))
                                         .foregroundColor(.white.opacity(0.3))
                                     
-                                    TextField("Никнейм пользователя...", text: $usernameInput)
+                                    TextField(L10n.t("friends.usernamePlaceholder"), text: $usernameInput)
                                         .foregroundColor(.white)
                                         .font(.system(size: 15))
                                         .autocapitalization(.none)
@@ -114,7 +114,7 @@ struct FriendsView: View {
                         
                         // БЛОК 2: СПИСОК ДРУЗЕЙ
                         VStack(alignment: .leading, spacing: 16) {
-                            Text("МОИ ДРУЗЬЯ")
+                            Text(L10n.t("friends.myFriends"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(.white.opacity(0.3))
                                 .padding(.leading, 4)
@@ -124,7 +124,7 @@ struct FriendsView: View {
                                     Image(systemName: "person.2.fill")
                                         .font(.system(size: 32))
                                         .foregroundColor(.white.opacity(0.1))
-                                    Text("У вас пока нет друзей.\nДобавьте кого-нибудь выше!")
+                                    Text(L10n.t("friends.empty"))
                                         .font(.system(size: 14))
                                         .foregroundColor(.white.opacity(0.3))
                                         .multilineTextAlignment(.center)
@@ -158,7 +158,7 @@ struct FriendsView: View {
                                                     .font(.system(size: 15, weight: .semibold))
                                                     .foregroundColor(.white)
                                                 
-                                                Text(friend.isOnline ? "В сети" : "Не в сети")
+                                                Text(friend.isOnline ? L10n.t("friends.online") : L10n.t("friends.offline"))
                                                     .font(.system(size: 12))
                                                     .foregroundColor(friend.isOnline ? Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.8) : .white.opacity(0.3))
                                             }

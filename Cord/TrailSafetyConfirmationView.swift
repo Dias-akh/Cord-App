@@ -1,10 +1,6 @@
 import SwiftUI
 import CoreLocation
-
-// ==========================================
 // ЭКРАН ПОДТВЕРЖДЕНИЯ ПЕРЕД СТАРТОМ МАРШРУТА
-// ==========================================
-
 // Показывается по кнопке "Старт" в карточке маршрута.
 // Содержит дисклеймер об ответственности пользователя
 // и чек-лист необходимых вещей, подобранный под категорию точки.
@@ -25,7 +21,7 @@ struct TrailSafetyConfirmationView: View {
 
                 // Заголовок
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(route.name)
+                    Text(route.localizedName)
                         .font(.title3.bold())
                     Text(checklist.categoryTitle)
                         .font(.subheadline)
@@ -34,11 +30,11 @@ struct TrailSafetyConfirmationView: View {
 
                 // Дисклеймер об ответственности
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Ответственность за безопасность", systemImage: "exclamationmark.triangle.fill")
+                    Label(L10n.t("safety.responsibility"), systemImage: "exclamationmark.triangle.fill")
                         .font(.headline)
                         .foregroundColor(.orange)
 
-                    Text("Маршрут проходит в условиях природного рельефа, погода в горах может меняться быстро и без предупреждения. Начиная маршрут, вы подтверждаете, что оцениваете свои силы самостоятельно и несёте личную ответственность за собственную безопасность.")
+                    Text(L10n.t("safety.disclaimer"))
                         .font(.footnote)
                         .foregroundColor(.secondary)
                 }
@@ -61,7 +57,7 @@ struct TrailSafetyConfirmationView: View {
 
                 // Чек-лист вещей
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Проверьте перед стартом")
+                    Text(L10n.t("safety.checkBeforeStart"))
                         .font(.headline)
 
                     VStack(alignment: .leading, spacing: 12) {
@@ -83,7 +79,7 @@ struct TrailSafetyConfirmationView: View {
                         dismiss()
                         onConfirm()
                     }) {
-                        Text("Я готов(а), начать маршрут")
+                        Text(L10n.t("safety.readyStart"))
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
@@ -95,7 +91,7 @@ struct TrailSafetyConfirmationView: View {
                     Button(action: {
                         dismiss()
                     }) {
-                        Text("Отмена")
+                        Text(L10n.t("common.cancel"))
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }

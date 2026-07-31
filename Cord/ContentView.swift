@@ -4,6 +4,7 @@ struct ContentView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @EnvironmentObject var sosManager: AutoSOSManager // <- новое: подписываемся на менеджер
     @Environment(\.scenePhase) private var scenePhase // Отслеживаем состояние приложения
+    @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     
     @State private var showRegistration = false
     
@@ -32,16 +33,16 @@ struct ContentView: View {
                 case .authenticated:
                     TabView {
                         MainMapView()
-                            .tabItem { Label("Карта", systemImage: "map.fill") }
+                            .tabItem { Label(L10n.t("tab.map"), systemImage: "map.fill") }
                         
                         StoreView(viewModel: viewModel)
-                            .tabItem { Label("Магазин", systemImage: "cart.fill") }
+                            .tabItem { Label(L10n.t("tab.store"), systemImage: "cart.fill") }
                         
                         CheckListView()
                             .tabItem { Label("SOS", systemImage: "bolt.shield.fill") }
                         
                         ProfileView()
-                            .tabItem { Label("Профиль", systemImage: "person.fill") }
+                            .tabItem { Label(L10n.t("tab.profile"), systemImage: "person.fill") }
                     }
                     .preferredColorScheme(.dark)
                     .accentColor(Color(red: 0.2, green: 0.8, blue: 0.5))

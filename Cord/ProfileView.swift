@@ -3,6 +3,7 @@ import SwiftUI
 struct ProfileView: View {
     // Подключаем модель для получения живых данных
     @EnvironmentObject var viewModel: AuthViewModel
+    @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     
     // Состояния для управления экранами
     @State private var showNotifications = false
@@ -65,7 +66,7 @@ struct ProfileView: View {
                                         .foregroundColor(.white.opacity(0.2))
                                 )
                             
-                            Text(viewModel.currentUserData?["username"] as? String ?? "Загрузка...")
+                            Text(viewModel.currentUserData?["username"] as? String ?? L10n.t("common.loading"))
                                 .font(.system(size: 24, weight: .bold))
                                 .foregroundColor(.white)
                         }
@@ -81,22 +82,22 @@ struct ProfileView: View {
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 15) {
                             
                             Button(action: { showPeaksScreen = true }) {
-                                ProfileStatCard(icon: "mountain.2.fill", title: "Мои вершины", value: "\(peaksArray.count)")
+                                ProfileStatCard(icon: "mountain.2.fill", title: L10n.t("profile.myPeaks"), value: "\(peaksArray.count)")
                             }
                             .buttonStyle(PlainButtonStyle())
                             
                             Button(action: { showReviewsScreen = true }) {
-                                ProfileStatCard(icon: "text.bubble.fill", title: "Отзывы", value: "\(reviewsArray.count)")
+                                ProfileStatCard(icon: "text.bubble.fill", title: L10n.t("profile.reviews"), value: "\(reviewsArray.count)")
                             }
                             .buttonStyle(PlainButtonStyle())
                             
                             Button(action: { showFriendsScreen = true }) {
-                                ProfileStatCard(icon: "person.2.fill", title: "Друзья", value: "\(friendsArray.count)")
+                                ProfileStatCard(icon: "person.2.fill", title: L10n.t("profile.friends"), value: "\(friendsArray.count)")
                             }
                             .buttonStyle(PlainButtonStyle())
                             
                             Button(action: { showAchievementsScreen = true }) {
-                                ProfileStatCard(icon: "medal.fill", title: "Достижения", value: "\(achievementsArray.count) / 150")
+                                ProfileStatCard(icon: "medal.fill", title: L10n.t("profile.achievements"), value: "\(achievementsArray.count) / 150")
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
@@ -112,7 +113,7 @@ struct ProfileView: View {
                             HStack {
                                 Image(systemName: "chart.bar.xaxis")
                                     .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
-                                Text("Статистика")
+                                Text(L10n.t("profile.statistics"))
                                     .font(.system(size: 18, weight: .bold))
                                     .foregroundColor(.white)
                             }
@@ -157,10 +158,10 @@ struct ProfileView: View {
                                 VStack {
                                     Spacer()
                                     HStack {
-                                        Text("1000м").frame(maxWidth: .infinity)
-                                        Text("2000м").frame(maxWidth: .infinity)
-                                        Text("3000м").frame(maxWidth: .infinity)
-                                        Text("4000м").frame(maxWidth: .infinity)
+                                        Text(AppLanguage.current == .english ? "1000 m" : "1000м").frame(maxWidth: .infinity)
+                                        Text(AppLanguage.current == .english ? "2000 m" : "2000м").frame(maxWidth: .infinity)
+                                        Text(AppLanguage.current == .english ? "3000 m" : "3000м").frame(maxWidth: .infinity)
+                                        Text(AppLanguage.current == .english ? "4000 m" : "4000м").frame(maxWidth: .infinity)
                                     }
                                     .font(.system(size: 10))
                                     .foregroundColor(.white.opacity(0.3))
@@ -257,11 +258,11 @@ struct PeaksView: View {
                             .font(.system(size: 46))
                             .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                         
-                        Text("Пока нет покорённых вершин")
+                        Text(L10n.t("profile.noPeaks"))
                             .font(.headline)
                             .foregroundColor(.white)
                         
-                        Text("Когда вы отметите вершину на карте, она появится здесь.")
+                        Text(L10n.t("profile.noPeaksMessage"))
                             .font(.subheadline)
                             .multilineTextAlignment(.center)
                             .foregroundColor(.white.opacity(0.55))
@@ -284,7 +285,7 @@ struct PeaksView: View {
                                             .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                                     }
                                     
-                                    Text(peakName)
+                                    Text(peakName.localizedPlaceName)
                                         .font(.system(size: 16, weight: .semibold))
                                         .foregroundColor(.white)
                                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -339,7 +340,7 @@ struct ReviewsView: View {
                 
                 Spacer()
                 
-                Text("Экран: Отзывы")
+                Text(L10n.t("profile.reviewsScreen"))
                     .foregroundColor(.white)
                     .font(.title2)
                 
@@ -376,7 +377,7 @@ struct AchievementsView: View {
                 
                 Spacer()
                 
-                Text("Экран: Достижения")
+                Text(L10n.t("profile.achievementsScreen"))
                     .foregroundColor(.white)
                     .font(.title2)
                 

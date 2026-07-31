@@ -159,9 +159,9 @@ final class PeakConquestLocationManager: NSObject, ObservableObject, CLLocationM
         var errorDescription: String? {
             switch self {
             case .permissionDenied:
-                return "Разрешите доступ к геолокации в настройках, чтобы подтвердить вершину."
+                return L10n.t("map.locationDenied")
             case .unavailable:
-                return "Не удалось определить текущие координаты. Попробуйте ещё раз на открытом месте."
+                return L10n.t("map.locationUnavailable")
             }
         }
     }
@@ -228,6 +228,7 @@ final class PeakConquestLocationManager: NSObject, ObservableObject, CLLocationM
 
 struct MainMapView: View {
     @EnvironmentObject var viewModel: AuthViewModel
+    @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
 
     @State private var cameraPosition: MapCameraPosition = .region(
         MKCoordinateRegion(
@@ -353,7 +354,10 @@ struct MainMapView: View {
     
     var filteredPeaks: [Peak] {
         if searchText.isEmpty { return [] }
-        return peaks.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+        return peaks.filter {
+            $0.name.localizedCaseInsensitiveContains(searchText)
+            || $0.localizedName.localizedCaseInsensitiveContains(searchText)
+        }
     }
     
     
@@ -655,8 +659,8 @@ struct MainMapView: View {
                 .presentationDragIndicator(.visible)
             }
         }
-        .alert("Мои вершины", isPresented: $isShowingConquestAlert) {
-            Button("OK", role: .cancel) {}
+        .alert(L10n.t("profile.myPeaks"), isPresented: $isShowingConquestAlert) {
+            Button(L10n.t("common.ok"), role: .cancel) {}
         } message: {
             Text(conquestMessage)
         }
@@ -667,7 +671,7 @@ struct MainMapView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(.white.opacity(0.7))
             
-            TextField("", text: $searchText, prompt: Text("куда вы хотите пойти в этот раз").foregroundColor(.white.opacity(0.8)))
+            TextField("", text: $searchText, prompt: Text(L10n.t("map.searchPrompt")).foregroundColor(.white.opacity(0.8)))
                 .foregroundColor(.white)
                 .accentColor(.white)
                 .onChange(of: searchText) {
@@ -697,7 +701,7 @@ struct MainMapView: View {
                     Button(action: {
                         selectAndMoveToPeak(peak)
                     }) {
-                        Text(peak.name)
+                        Text(peak.localizedName)
                             .font(.subheadline)
                             .foregroundColor(.white)
                             .padding(14)
@@ -722,11 +726,11 @@ struct MainMapView: View {
             // Заголовок: название маршрута + точки А -> Б, крестик закрытия
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(route.name)
+                    Text(route.localizedName)
                         .font(.headline)
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text("\(route.startTitle) → \(route.endTitle)")
+                    Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -746,10 +750,10 @@ struct MainMapView: View {
             // как крупный блок "23 min -> Go" в референсе.
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(route.durationText)
+                    Text(route.localizedDurationText)
                         .font(.title2.bold())
                         .foregroundColor(.white)
-                    Text(String(format: "%.1f км пешком", route.distanceKm))
+                    Text(L10n.formatted("map.onFoot", route.distanceKm))
                         .font(.footnote)
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -759,7 +763,7 @@ struct MainMapView: View {
                 Button(action: {
                     isShowingSafetyConfirmation = true
                 }) {
-                    Text("Старт")
+                    Text(L10n.t("map.start"))
                         .font(.subheadline.bold())
                         .foregroundColor(.black)
                         .padding(.horizontal, 26)
@@ -774,7 +778,7 @@ struct MainMapView: View {
                 attemptConquerPeak(for: route)
             }) {
                 Label(
-                    viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "Уже в моих вершинах" : "Покорил(а) вершину",
+                    viewModel.conqueredPeakNames.contains(route.targetPeakName) ? L10n.t("map.alreadyConquered") : L10n.t("map.conqueredPeak"),
                     systemImage: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill"
                 )
                 .font(.subheadline.bold())
@@ -820,7 +824,7 @@ struct MainMapView: View {
                             isShowingConquestAlert = true
                         }
                     } else {
-                        conquestMessage = "Вы ещё не на месте назначения. До вершины осталось примерно \(formatDistance(distance))."
+                        conquestMessage = L10n.formatted("map.notAtDestination", formatDistance(distance))
                         isShowingConquestAlert = true
                     }
                     
@@ -834,21 +838,21 @@ struct MainMapView: View {
     
     private func formatDistance(_ meters: CLLocationDistance) -> String {
         if meters >= 1000 {
-            return String(format: "%.1f км", meters / 1000)
+            return L10n.formatted("map.km", meters / 1000)
         }
         
-        return "\(Int(meters.rounded())) м"
+        return L10n.formatted("map.meters", Int(meters.rounded()))
     }
     
     private func weatherOverlayView(for peak: Peak) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(peak.name)
+                    Text(peak.localizedName)
                         .font(.headline)
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text("Прогноз погоды")
+                    Text(L10n.t("map.weatherForecast"))
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -1050,7 +1054,7 @@ struct PeakMapAnnotation: View {
                 PeakClusterAnnotationView(hiddenCount: item.hiddenCount)
             } else {
                 PeakAnnotationView(
-                    name: item.peak.name,
+                    name: item.peak.localizedName,
                     currentDistance: currentDistance,
                     imageName: item.peak.imageName,
                     tier: item.peak.tier
