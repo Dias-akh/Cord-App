@@ -339,28 +339,42 @@ struct MainMapView: View {
     }
     
     // Строит регион карты так, чтобы в кадр поместились все точки маршрута
-    private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
-        guard let first = coordinates.first else {
-            return MKCoordinateRegion(
-                center: CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559),
-                span: MKCoordinateSpan(latitudeDelta: 0.3, longitudeDelta: 0.3)
+    // Строит регион карты так, чтобы в кадр поместились все точки маршрута
+        private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
+            guard let first = coordinates.first else {
+                return MKCoordinateRegion(
+                    center: CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559),
+                    span: MKCoordinateSpan(latitudeDelta: 0.3, longitudeDelta: 0.3)
+                )
+            }
+            var minLat = first.latitude, maxLat = first.latitude
+            var minLon = first.longitude, maxLon = first.longitude
+            for c in coordinates {
+                minLat = min(minLat, c.latitude)
+                maxLat = max(maxLat, c.latitude)
+                minLon = min(minLon, c.longitude)
+                maxLon = max(maxLon, c.longitude)
+            }
+            
+            let latDelta = maxLat - minLat
+            let lonDelta = maxLon - minLon
+            
+            // Значительно увеличиваем отступ по вертикали (x2.6), чтобы учесть верхний и нижний UI
+            // По горизонтали отступ меньше (x1.6), так как по бокам элементов нет
+            let span = MKCoordinateSpan(
+                latitudeDelta: max(latDelta * 2.6, 0.02),
+                longitudeDelta: max(lonDelta * 1.6, 0.02)
             )
+            
+            // Смещаем центр немного вниз (вычитая процент от высоты),
+            // чтобы компенсировать верхнюю плашку с поиском
+            let center = CLLocationCoordinate2D(
+                latitude: (minLat + maxLat) / 2 - (latDelta * 0.3),
+                longitude: (minLon + maxLon) / 2
+            )
+            
+            return MKCoordinateRegion(center: center, span: span)
         }
-        var minLat = first.latitude, maxLat = first.latitude
-        var minLon = first.longitude, maxLon = first.longitude
-        for c in coordinates {
-            minLat = min(minLat, c.latitude)
-            maxLat = max(maxLat, c.latitude)
-            minLon = min(minLon, c.longitude)
-            maxLon = max(maxLon, c.longitude)
-        }
-        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
-        let span = MKCoordinateSpan(
-            latitudeDelta: max((maxLat - minLat) * 1.7, 0.02),
-            longitudeDelta: max((maxLon - minLon) * 1.7, 0.02)
-        )
-        return MKCoordinateRegion(center: center, span: span)
-    }
     
     var filteredPeaks: [Peak] {
         if searchText.isEmpty { return [] }
@@ -730,87 +744,86 @@ struct MainMapView: View {
     // 4.1 КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            // Заголовок: название маршрута + точки А -> Б, крестик закрытия
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(route.localizedName)
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                    Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.6))
+            VStack(alignment: .leading, spacing: 10) { // Уменьшили межстрочный интервал
+                // Заголовок и крестик закрытия
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(route.localizedName)
+                            .font(.subheadline.bold()) // Менее крупный шрифт
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    
+                    Spacer()
+                    
+                    Button(action: {
+                        selectedTrail = nil
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.white.opacity(0.5))
+                            .font(.body) // Сделали кнопку закрытия аккуратнее
+                    }
                 }
                 
-                Spacer()
-                
-                Button(action: {
-                    selectedTrail = nil
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.white.opacity(0.5))
-                        .font(.title3)
+                // Блок с информацией и кнопками действий в один ряд
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(route.localizedDurationText)
+                            .font(.headline.bold()) // Компактнее, чем title2
+                            .foregroundColor(.white)
+                        Text(L10n.formatted("map.onFoot", route.distanceKm))
+                            .font(.caption2)
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    
+                    Spacer()
+                    
+                    // Кнопки располагаем горизонтально для экономии высоты
+                    HStack(spacing: 8) {
+                        // Кнопка старта
+                        Button(action: {
+                            isShowingSafetyConfirmation = true
+                        }) {
+                            Text(L10n.t("map.start"))
+                                .font(.caption.bold())
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 8) // Меньше высоты
+                                .background(Color.green)
+                                .cornerRadius(8)
+                        }
+                        
+                        // Кнопка покорения пика (иконкой, чтобы сэкономить место)
+                        Button(action: {
+                            attemptConquerPeak(for: route)
+                        }) {
+                            Image(systemName: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill")
+                                .font(.body)
+                                .foregroundColor(.white)
+                                .padding(8)
+                                .background(
+                                    viewModel.conqueredPeakNames.contains(route.targetPeakName)
+                                    ? Color.white.opacity(0.12)
+                                    : Color(red: 0.2, green: 0.8, blue: 0.5)
+                                )
+                                .cornerRadius(8)
+                        }
+                        .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
+                    }
                 }
             }
-            
-            // Основная строка: время крупно + дистанция снизу, кнопка "Старт" справа —
-            // как крупный блок "23 min -> Go" в референсе.
-            HStack(alignment: .center, spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(route.localizedDurationText)
-                        .font(.title2.bold())
-                        .foregroundColor(.white)
-                    Text(L10n.formatted("map.onFoot", route.distanceKm))
-                        .font(.footnote)
-                        .foregroundColor(.white.opacity(0.6))
-                }
-                
-                Spacer()
-                
-                Button(action: {
-                    isShowingSafetyConfirmation = true
-                }) {
-                    Text(L10n.t("map.start"))
-                        .font(.subheadline.bold())
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 26)
-                        .padding(.vertical, 12)
-                        .background(Color.green)
-                        .cornerRadius(12)
-                }
-                
-            }
-            
-            Button(action: {
-                attemptConquerPeak(for: route)
-            }) {
-                Label(
-                    viewModel.conqueredPeakNames.contains(route.targetPeakName) ? L10n.t("map.alreadyConquered") : L10n.t("map.conqueredPeak"),
-                    systemImage: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill"
-                )
-                .font(.subheadline.bold())
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(
-                    viewModel.conqueredPeakNames.contains(route.targetPeakName)
-                    ? Color.white.opacity(0.12)
-                    : Color(red: 0.2, green: 0.8, blue: 0.5)
-                )
-                .cornerRadius(12)
-            }
-            .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
+            .padding(12) // Уменьшили общий отступ с 16 до 12
+            .background(Color.black.opacity(0.85)) // Сделали чуть темнее, чтобы сливалось меньше
+            .cornerRadius(12) // Уменьшили радиус с 16
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
         }
-        .padding(16)
-        .background(Color.black.opacity(0.75))
-        .cornerRadius(16)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
-    }
     
     private func attemptConquerPeak(for route: Trail) {
         let thresholdMeters = 70.0
