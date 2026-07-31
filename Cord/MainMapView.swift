@@ -35,6 +35,11 @@ extension Peak {
         }
     }
 }
+struct PeakDisplayItem: Identifiable {
+    let peak: Peak
+    var hiddenCount: Int = 0
+    var id: Peak.ID { peak.id }
+}
 
 // ==========================================
 // 1.1 МОДЕЛЬ МАРШРУТА (ТРОПЫ)
@@ -217,9 +222,9 @@ final class PeakConquestLocationManager: NSObject, ObservableObject, CLLocationM
     }
 }
 
-// ==========================================
+//
 // 3. ОСНОВНОЙ ЭКРАН КАРТЫ
-// ==========================================
+//
 
 struct MainMapView: View {
     @EnvironmentObject var viewModel: AuthViewModel
@@ -239,7 +244,9 @@ struct MainMapView: View {
     @StateObject private var weatherManager = WeatherManager()
     @StateObject private var conquestLocationManager = PeakConquestLocationManager()
     @State private var selectedPeak: Peak? = nil
-    @State private var selectedTrail: Trail? = nil   // Активный маршрут, показанный на карте и в карточке
+    @State private var selectedTrail: Trail? = nil
+    @State private var renderedPeakItems: [PeakDisplayItem] = []
+    @State private var visiblePeakIDs: Set<Peak.ID> = []
     @State private var conquestMessage = ""
     @State private var isShowingConquestAlert = false
     
@@ -306,11 +313,11 @@ struct MainMapView: View {
         Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
     ]
     
-    // ==========================================
-    // 3.1 СПИСОК МАРШРУТОВ (ТРОП)
-    // ==========================================
     
-    // Каждый маршрут привязан к targetPeakName — имени пика из массива peaks,
+    // СПИСОК МАРШРУТОВ
+    
+    
+    // Каждый маршрут привязан к targetPeakName это имени пика из массива peaks,
     // при тапе на который он появится. Чтобы добавить новый маршрут — просто
     // добавь новый Trail с нужным targetPeakName в этот массив.
     
@@ -349,12 +356,12 @@ struct MainMapView: View {
         return peaks.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
     }
     
-    // ==========================================
+    
     // ЛОГИКА ПРОРЕЖИВАНИЯ ПИКОВ ПРИ ОТДАЛЕНИИ
-    // ==========================================
+    
     
     // Расстояние камеры, начиная с которого показываем АБСОЛЮТНО все пики
-    // (при приближении ближе этого порога — сливаний уже не будет).
+    // при приближении ближе этого порога сливаний уже не будет
     private let showAllPeaksDistance: Double = 20000
     
     // Расстояние, дальше которого показываем только самые важные (major) пики.
@@ -362,50 +369,47 @@ struct MainMapView: View {
     
     // Пики, которые сейчас должны быть отрисованы на карте,
     // с учётом текущего расстояния камеры.
-    private var visiblePeaks: [Peak] {
-        // Уровень 1: близко — видно всех, скоплений не будет
+    private var visiblePeaks: [PeakDisplayItem] {
         if cameraDistance <= showAllPeaksDistance {
-            return peaks
+            return peaks.map { PeakDisplayItem(peak: $0) }
         }
 
-        // Уровень 2: дальше — прореживаем через коллизии. Ни один уровень пиков
-        // теперь не скрывается полностью: чем важнее пик (major), тем больше
-        // "территории" вокруг себя он защищает от соседей, но medium-пики
-        // остаются в игре и могут быть видны, если рядом нет конкурентов.
         let progress = min(1.0, (cameraDistance - showAllPeaksDistance) / (maxCollisionGrowthDistance - showAllPeaksDistance))
-        let collisionRadius = 0.004 + progress * 0.05 // от ~450м до ~5.5км в приведении к градусам
+        let collisionRadius = 0.004 + progress * 0.05
 
-        // Сортируем: важные пики (major) обрабатываем первыми, чтобы они
-        // "забирали" территорию раньше и скрывали соседние менее важные пики.
         let sortedByPriority = peaks.sorted { lhs, rhs in
             if lhs.tier.rawValue != rhs.tier.rawValue {
                 return lhs.tier.rawValue > rhs.tier.rawValue
             }
-            return lhs.name < rhs.name // стабильный порядок для одинаковых уровней
+            return lhs.name < rhs.name
         }
 
-        var visible: [Peak] = []
-        visible.reserveCapacity(sortedByPriority.count)
+        var visibleItems: [PeakDisplayItem] = []
+        visibleItems.reserveCapacity(sortedByPriority.count)
 
         for candidate in sortedByPriority {
-            let tooCloseToVisible = visible.contains { existing in
-                let dLat = existing.coordinate.latitude - candidate.coordinate.latitude
-                let dLon = existing.coordinate.longitude - candidate.coordinate.longitude
-                // "Важные" пики защищают вокруг себя чуть больший радиус,
-                // чтобы мелкие соседние точки прятались именно за ними.
-                let radiusMultiplier: Double = existing.tier == .major ? 1.6 : 1.0
+            var matchedIndex: Int? = nil
+
+            for (index, existing) in visibleItems.enumerated() {
+                let dLat = existing.peak.coordinate.latitude - candidate.coordinate.latitude
+                let dLon = existing.peak.coordinate.longitude - candidate.coordinate.longitude
+                let radiusMultiplier: Double = existing.peak.tier == .major ? 1.6 : 1.0
                 let effectiveRadius = collisionRadius * radiusMultiplier
-                return (dLat * dLat + dLon * dLon) < (effectiveRadius * effectiveRadius)
+                if (dLat * dLat + dLon * dLon) < (effectiveRadius * effectiveRadius) {
+                    matchedIndex = index
+                    break
+                }
             }
 
-            if !tooCloseToVisible {
-                visible.append(candidate)
+            if let matchedIndex {
+                visibleItems[matchedIndex].hiddenCount += 1
+            } else {
+                visibleItems.append(PeakDisplayItem(peak: candidate))
             }
         }
 
-        return visible
+        return visibleItems
     }
-    
     // ==========================================
     // ФИЛЬТРАЦИЯ ПИКОВ "ПО ПУТИ" МАРШРУТА
     // ==========================================
@@ -475,13 +479,66 @@ struct MainMapView: View {
     
     // Итоговый список пиков для отрисовки: обычная логика прореживания,
     // либо (если выбран маршрут) — только пики рядом с тропой
-    private var displayedPeaks: [Peak] {
+    private var displayedPeaks: [PeakDisplayItem] {
         if let route = selectedTrail {
-            return peaksNearTrail(route)
+            return peaksNearTrail(route).map { PeakDisplayItem(peak: $0) }
         }
         return visiblePeaks
     }
+    private func syncRenderedPeaks(newItems: [PeakDisplayItem]) {
+        let newIDs = Set(newItems.map(\.peak.id))
+        let existingIDs = Set(renderedPeakItems.map(\.peak.id))
+
+        // Новые пики добавляем сразу — они появятся с opacity 0 и сами зафейдятся внутри
+        let itemsToAdd = newItems.filter { !existingIDs.contains($0.peak.id) }
+        if !itemsToAdd.isEmpty {
+            renderedPeakItems.append(contentsOf: itemsToAdd)
+        }
+
+        // Обновляем счётчик скрытых соседей у тех, кто остаётся на экране
+        for newItem in newItems {
+            if let idx = renderedPeakItems.firstIndex(where: { $0.peak.id == newItem.peak.id }),
+               renderedPeakItems[idx].hiddenCount != newItem.hiddenCount {
+                renderedPeakItems[idx].hiddenCount = newItem.hiddenCount
+            }
+        }
+
+        // Триггерим анимацию прозрачности
+        if visiblePeakIDs != newIDs {
+            withAnimation(.easeOut(duration: 0.25)) {
+                visiblePeakIDs = newIDs
+            }
+        }
+
+        // Тех, кто пропал из данных, не удаляем сразу — даём время отыграть fade-out
+        let idsToRemove = existingIDs.subtracting(newIDs)
+        if !idsToRemove.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                let stillHidden = idsToRemove.subtracting(visiblePeakIDs)
+                if !stillHidden.isEmpty {
+                    renderedPeakItems.removeAll { stillHidden.contains($0.peak.id) }
+                }
+            }
+        }
+    }
     
+    
+
+    
+
+    
+
+   
+    private func zoomIntoCluster(around peak: Peak) {
+        withAnimation(.easeInOut(duration: 0.6)) {
+            cameraPosition = .region(
+                MKCoordinateRegion(
+                    center: peak.coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                )
+            )
+        }
+    }
     var body: some View {
         ZStack(alignment: .bottom) {
             
@@ -524,12 +581,20 @@ struct MainMapView: View {
                     .annotationTitles(.hidden)
                 }
                 
-                ForEach(displayedPeaks) { peak in
-                    Annotation(peak.name, coordinate: peak.coordinate) {
-                        PeakAnnotationView(name: peak.name, currentDistance: cameraDistance, imageName: peak.imageName, tier: peak.tier)
-                            .onTapGesture {
-                                selectAndMoveToPeak(peak)
+                ForEach(renderedPeakItems) { item in
+                    Annotation(item.peak.name, coordinate: item.peak.coordinate) {
+                        PeakMapAnnotation(
+                            item: item,
+                            currentDistance: cameraDistance,
+                            isVisible: visiblePeakIDs.contains(item.peak.id)
+                        )
+                        .onTapGesture {
+                            if item.hiddenCount > 0 {
+                                zoomIntoCluster(around: item.peak)
+                            } else {
+                                selectAndMoveToPeak(item.peak)
                             }
+                        }
                     }
                     .annotationTitles(.hidden)
                 }
@@ -538,6 +603,7 @@ struct MainMapView: View {
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
                 cameraDistance = context.camera.distance
+                syncRenderedPeaks(newItems: displayedPeaks)
             }
             .mapControls {
                 MapUserLocationButton() // Кнопка "найти меня"
@@ -571,7 +637,13 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
             
-        } // <- закрывает ZStack(alignment: .bottom) — этой скобки не хватало
+        } // <- закрывает ZStack(alignment: .bottom)
+        .onAppear {
+            syncRenderedPeaks(newItems: displayedPeaks)
+        }
+        .onChange(of: selectedTrail?.id) { _, _ in
+            syncRenderedPeaks(newItems: displayedPeaks)
+        }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
         .sheet(isPresented: $isShowingSafetyConfirmation) {
@@ -935,6 +1007,63 @@ struct PeakAnnotationView: View {
         }
         .animation(.easeOut(duration: 0.2), value: iconSize)
         
+    }
+}
+    struct PeakClusterAnnotationView: View {
+        let hiddenCount: Int
+
+        private var totalCount: Int { hiddenCount + 1 } // сам пик + скрытые соседи
+
+        var body: some View {
+            ZStack {
+                Circle()
+                    .fill(Color.black.opacity(0.75))
+                    .frame(width: 44, height: 44)
+                    .overlay(
+                        Circle().stroke(Color.white.opacity(0.35), lineWidth: 1.5)
+                    )
+                    .shadow(color: .black.opacity(0.4), radius: 4, x: 0, y: 2)
+
+                Text("\(totalCount)+")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.white)
+            }
+        }
+    
+   
+   
+}
+struct PeakMapAnnotation: View {
+    let item: PeakDisplayItem
+    let currentDistance: Double
+    let isVisible: Bool
+
+    @State private var hasAppeared = false
+
+    private var shownOpacity: Double {
+        (hasAppeared && isVisible) ? 1 : 0
+    }
+
+    var body: some View {
+        Group {
+            if item.hiddenCount > 0 {
+                PeakClusterAnnotationView(hiddenCount: item.hiddenCount)
+            } else {
+                PeakAnnotationView(
+                    name: item.peak.name,
+                    currentDistance: currentDistance,
+                    imageName: item.peak.imageName,
+                    tier: item.peak.tier
+                )
+            }
+        }
+        .opacity(shownOpacity)
+        .animation(.easeOut(duration: 0.25), value: shownOpacity)
+        .onAppear {
+            withAnimation(.easeOut(duration: 0.25)) {
+                hasAppeared = true
+            }
+        }
     }
 }
 #Preview {

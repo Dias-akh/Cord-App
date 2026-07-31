@@ -32,7 +32,7 @@ struct StoreView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ЗАГОЛОВОК
+            
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Маркетплейс")
@@ -47,7 +47,7 @@ struct StoreView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 20)
                 
-                // LIQUID ПЕРЕКЛЮЧАТЕЛЬ
+            
                 HStack(spacing: 0) {
                     TabButton(title: "Услуги", active: selectedTab == .tour, namespace: activeTabNamespace) {
                         hideKeyboard()
