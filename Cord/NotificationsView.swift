@@ -120,7 +120,7 @@ struct NotificationsView: View {
                 }
             }
         }
-        // ИСПРАВЛЕНО: Всплывающее окно для вывода статуса добавления в друзья
+        // Всплывающее окно для вывода статуса добавления в друзья
         .alert(isPresented: $showAlert) {
             Alert(
                 title: Text(L10n.t("friends.title")),

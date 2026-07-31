@@ -3,9 +3,8 @@ import MapKit
 import Foundation
 import Combine
 
-// ==========================================
-// 1. МОДЕЛИ ДАННЫХ
-// ==========================================
+// МОДЕЛИ ДАННЫХ
+
 
 // Уровень важности пика — определяет, насколько "живучим" он будет
 // при отдалении камеры (кто кого перекрывает) и насколько крупной
@@ -24,8 +23,8 @@ struct Peak: Identifiable {
 }
 
 extension Peak {
-    // Важность выводим из imageName, ничего в данных менять не нужно.
-    // При желании можно переопределить вручную для конкретных пиков.
+    // Важность выводим из imageName, ничего в данных менять не нужно
+    // При желании можно переопределить вручную для конкретных пиков
     var tier: PeakTier {
         switch imageName {
         case "elite_peak":
@@ -41,13 +40,10 @@ struct PeakDisplayItem: Identifiable {
     var id: Peak.ID { peak.id }
 }
 
-// ==========================================
-// 1.1 МОДЕЛЬ МАРШРУТА (ТРОПЫ)
-// ==========================================
-
-// Один маршрут (тропа) от точки А до точки Б.
+// МОДЕЛЬ МАРШРУТА
+// Один маршрут от точки А до точки Б.
 // Привязывается к конкретному пику по имени — когда пользователь
-// тапает на этот пик, маршрут подгружается и рисуется на карте.
+// тапает на этот пик, маршрут подгружается и рисуется на карте
 
 
 struct WeatherResponse: Decodable {
@@ -76,9 +72,9 @@ struct DailyForecast: Identifiable {
     let icon: String
 }
 
-// ==========================================
+//
 // 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ (Обновлено для Swift 6)
-// ==========================================
+//
 
 @MainActor
 class WeatherManager: ObservableObject {
@@ -268,7 +264,7 @@ struct MainMapView: View {
         Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199), imageName: "peak_logo"),
         Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911),imageName: "elite_peak"),
         
-        // --- ТУРИСТИЧЕСКАЯ ЗОНА 1 ---
+        // ТУРИСТИЧЕСКАЯ ЗОНА 1
         Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
         Peak(name: "Пик Карнизный 4075 м", coordinate: CLLocationCoordinate2D(latitude: 43.011832, longitude: 76.945988), imageName: "elite_peaks"),
         Peak(name: "Поляна Терра", coordinate: CLLocationCoordinate2D(latitude: 43.046532, longitude: 76.912692), imageName: "girly_peaks"),
@@ -414,9 +410,9 @@ struct MainMapView: View {
 
         return visibleItems
     }
-    // ==========================================
+    
     // ФИЛЬТРАЦИЯ ПИКОВ "ПО ПУТИ" МАРШРУТА
-    // ==========================================
+   
     
     // Порог "рядом с маршрутом" в метрах — пики дальше этого расстояния
     // от линии тропы скрываются, когда маршрут выбран.
@@ -549,12 +545,12 @@ struct MainMapView: View {
             // Карта
             Map(position: $cameraPosition) {
                 
-                // Линия маршрута (тропы), если он выбран.
+                // Линия маршрута, если он выбран.
                 // Стиль "Strava/AllTrails": широкая белая обводка снизу
                 // + узкая цветная линия сверху — даёт чёткий контраст на любом фоне карты.
                 if let route = selectedTrail {
                     
-                    // 1) Белая обводка (подложка) — рисуется первой, поэтому оказывается под линией
+                    // 1) Белая обводка рисуется первой, поэтому оказывается под линией
                     MapPolyline(coordinates: route.lineCoordinates)
                         .stroke(
                             Color.white,
@@ -641,7 +637,7 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
             
-        } // <- закрывает ZStack(alignment: .bottom)
+        } // закрывает ZStack(alignment: .bottom)
         .onAppear {
             syncRenderedPeaks(newItems: displayedPeaks)
         }
@@ -664,7 +660,7 @@ struct MainMapView: View {
         } message: {
             Text(conquestMessage)
         }
-    } // <- закрывает var body
+    } // закрывает var body
 
     private var searchBarView: some View {
         HStack {
@@ -717,9 +713,7 @@ struct MainMapView: View {
         .padding(.top, 8)
     }
     
-    // ==========================================
-    // 4.1 КАРТОЧКА МАРШРУТА (стиль как в референсе 2GIS)
-    // ==========================================
+    // 4.1 КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -939,9 +933,9 @@ struct MainMapView: View {
     }
 }
 
-// ==========================================
-// 5. АННОТАЦИЯ ПИКА НА КАРТЕ
-// ==========================================
+//
+// ПИКИ НА КАРТЕ
+
 
 struct PeakAnnotationView: View {
     let name: String

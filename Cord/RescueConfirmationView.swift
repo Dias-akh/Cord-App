@@ -26,9 +26,5 @@ struct RescueConfirmationView: View {
             }
         }
     }
-}//
-//  RescueConfirmationView.swift
-//  Cord
-//
-//  Created by Dauren on 7/17/26.
-//
+}
+

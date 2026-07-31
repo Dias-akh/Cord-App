@@ -101,7 +101,7 @@ struct MarketplaceDetailSheet: View {
                 }
             }
             
-            // 3. КНОПКА СВЯЗИ В WHATSAPP
+            // КНОПКА СВЯЗИ В WHATSAPP
             VStack {
                 Button(action: {
                     let phone = item.sellerPhone ?? "77077211526"

@@ -255,7 +255,7 @@ class AuthViewModel: ObservableObject {
             ]) { [weak self] error in
                 DispatchQueue.main.async {
                     if let error = error {
-                        print("Не удалось отправить покорённую вершину \(peak.peakName): \(error.localizedDescription)")
+                        print("Не удалось отправить запрос подтверждения присутствия \(peak.peakName): \(error.localizedDescription)")
                     } else {
                         self?.removePendingConqueredPeak(peak)
                     }
@@ -434,8 +434,8 @@ class AuthViewModel: ObservableObject {
             
             friendsListener?.remove()
             
-            // ⚠️ Примечание на будущее: запрос 'in' в Firestore поддерживает максимум 10 элементов.
-            // Когда у пользователя будет больше 10 друзей, этот массив нужно будет разбивать на чанки (chunking).
+            // 'in' в Firestore поддерживает максимум 10 элементов
+            // Когда у пользователя будет больше 10 друзей, этот массив нужно будет разбивать на чанки (chunking)
             friendsListener = db.collection("users")
                 .whereField(FieldPath.documentID(), in: friendsUIDs)
                 .addSnapshotListener { [weak self] snapshot, error in

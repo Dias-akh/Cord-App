@@ -7,8 +7,7 @@ struct LoginView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            
-            // Добавляем ScrollView, чтобы экран можно было листать при открытой клаве
+        
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 16) {
                     
@@ -23,7 +22,7 @@ struct LoginView: View {
                             .font(.subheadline)
                             .foregroundColor(.gray)
                     }
-                    .padding(.top, 40) // Отступ сверху внутри скролла
+                    .padding(.top, 40)
                     .padding(.bottom, 10)
                     
                     // Поля ввода
@@ -34,7 +33,7 @@ struct LoginView: View {
                                 .foregroundColor(.white)
                                 .autocapitalization(.none)
                                 .disableAutocorrection(true)
-                                .submitLabel(.next) // Кнопка "Далее" на клавиатуре
+                                .submitLabel(.next)
                         }
                         .padding()
                         .background(Color(white: 0.15))
@@ -60,9 +59,9 @@ struct LoginView: View {
                             .padding(.horizontal, 24)
                     }
                     
-                    // Контурная кнопка Войти
+                    
                     Button(action: {
-                        hideKeyboard() // Прячем клаву при нажатии
+                        hideKeyboard() 
                         viewModel.login()
                     }) {
                         Text(L10n.t("auth.login"))
