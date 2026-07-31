@@ -246,6 +246,20 @@ struct MainMapView: View {
     @State private var visiblePeakIDs: Set<Peak.ID> = []
     @State private var conquestMessage = ""
     @State private var isShowingConquestAlert = false
+    @State private var topOverlayMaxY: CGFloat = 0
+    @State private var bottomOverlayMinY: CGFloat = .infinity
+    @State private var mapAreaSize: CGSize = .zero
+    
+    
+    
+    private struct TopOverlayMaxYKey: PreferenceKey {
+        static var defaultValue: CGFloat = 0
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    }
+    private struct BottomOverlayMinYKey: PreferenceKey {
+        static var defaultValue: CGFloat = .infinity
+        static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+    }
     
     
     private let peaks = [
@@ -637,7 +651,7 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.bottom, 24)
             
-        } // закрывает ZStack(alignment: .bottom)
+        } // закрывает ZStack
         .onAppear {
             syncRenderedPeaks(newItems: displayedPeaks)
         }
@@ -649,7 +663,7 @@ struct MainMapView: View {
         .sheet(isPresented: $isShowingSafetyConfirmation) {
             if let peak = selectedPeak, let route = selectedTrail {
                 TrailSafetyConfirmationView(peak: peak, route: route, onConfirm: {
-                    // Здесь в будущем — запуск пошаговой навигации по тропе
+                    // Здесь в будущем запуск пошаговой навигации по тропе
                 })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)

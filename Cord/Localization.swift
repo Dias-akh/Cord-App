@@ -176,7 +176,7 @@ enum L10n {
         "map.km": [.russian: "%.1f км", .english: "%.1f km"],
         "map.meters": [.russian: "%d м", .english: "%d m"],
         "map.alreadyConquered": [.russian: "Уже в моих вершинах", .english: "Already in my peaks"],
-        "map.conqueredPeak": [.russian: "Покорил(а) вершину", .english: "I reached the peak"],
+        "map.conqueredPeak": [.russian: "Отметить посещение", .english: "I am right there!"],
         "map.notAtDestination": [.russian: "Вы ещё не на месте назначения. До вершины осталось примерно %@.", .english: "You are not at the destination yet. About %@ remains to the peak."],
         "map.locationDenied": [.russian: "Разрешите доступ к геолокации в настройках, чтобы подтвердить вершину.", .english: "Allow location access in Settings to confirm the peak."],
         "map.locationUnavailable": [.russian: "Не удалось определить текущие координаты. Попробуйте ещё раз на открытом месте.", .english: "Could not determine your current coordinates. Try again in an open area."],
