@@ -242,6 +242,7 @@ struct MainMapView: View {
     @StateObject private var conquestLocationManager = PeakConquestLocationManager()
     @State private var selectedPeak: Peak? = nil
     @State private var selectedTrail: Trail? = nil
+    @State private var isTrailDescriptionExpanded: Bool = false
     @State private var renderedPeakItems: [PeakDisplayItem] = []
     @State private var visiblePeakIDs: Set<Peak.ID> = []
     @State private var conquestMessage = ""
@@ -671,6 +672,7 @@ struct MainMapView: View {
         }
         .onChange(of: selectedTrail?.id) { _, _ in
             syncRenderedPeaks(newItems: displayedPeaks)
+            isTrailDescriptionExpanded = false
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
@@ -812,6 +814,33 @@ struct MainMapView: View {
                                 .cornerRadius(8)
                         }
                         .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
+                    }
+                }
+                
+                // Разворачиваемое описание маршрута — показывается только если оно заполнено
+                if !route.routeDescription.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                isTrailDescriptionExpanded.toggle()
+                            }
+                        }) {
+                            HStack(spacing: 4) {
+                                Text(isTrailDescriptionExpanded ? "Свернуть" : "Подробнее")
+                                    .font(.caption.bold())
+                                Image(systemName: isTrailDescriptionExpanded ? "chevron.up" : "chevron.down")
+                                    .font(.caption2.bold())
+                            }
+                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5)) // тот же зелёный акцент, что и кнопка "покорить"
+                        }
+                        
+                        if isTrailDescriptionExpanded {
+                            Text(route.routeDescription)
+                                .font(.caption)
+                                .foregroundColor(.white.opacity(0.85))
+                                .fixedSize(horizontal: false, vertical: true)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
                     }
                 }
             }
