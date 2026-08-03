@@ -250,8 +250,12 @@ struct MainMapView: View {
     @State private var topOverlayMaxY: CGFloat = 0
     @State private var bottomOverlayMinY: CGFloat = .infinity
     @State private var mapAreaSize: CGSize = .zero
-    
-    
+    @State private var isTrailInProgress: Bool = false
+    @State private var isShowingTimingsSheet: Bool = false
+    @State private var timingsDraft: String = ""
+    @State private var focusedTimingPointId: String? = nil
+    @State private var tappedTimingPointTitle: String? = nil
+    @State private var isShowingTimingPointTitleAlert: Bool = false
     
     private struct TopOverlayMaxYKey: PreferenceKey {
         static var defaultValue: CGFloat = 0
@@ -607,8 +611,22 @@ struct MainMapView: View {
                                 .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0)) // тот же акцент, что и линия тропы
                         }
                     }
+                    
                     .annotationTitles(.hidden)
+                    ForEach(route.timingPoints) { point in
+                        Annotation(point.title, coordinate: point.coordinate) {
+                            TimingPointAnnotationView(text: point.timingText)
+                                .onTapGesture {
+                                    tappedTimingPointTitle = point.title
+                                    isShowingTimingPointTitleAlert = true
+                                }
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                    
                 }
+                
+                
                 
                 ForEach(renderedPeakItems) { item in
                     Annotation(item.peak.name, coordinate: item.peak.coordinate) {
@@ -629,6 +647,8 @@ struct MainMapView: View {
                 }
                 UserAnnotation()
             }
+            
+            
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
                 cameraDistance = context.camera.distance
@@ -642,33 +662,28 @@ struct MainMapView: View {
             
             // Поиск + карточка маршрута
             VStack(spacing: 0) {
-                searchBarView
-                if !filteredPeaks.isEmpty && isShowingResults {
-                    searchResultsView
-                }
-                if let route = selectedTrail {
-                    trailOverlayView(for: route)
-                        .padding(.top, 12)
-                        .transition(.move(edge: .top).combined(with: .opacity))
+                if !isTrailInProgress {
+                    searchBarView
+                    if !filteredPeaks.isEmpty && isShowingResults {
+                        searchResultsView
+                    }
+                    if let route = selectedTrail {
+                        trailOverlayView(for: route)
+                            .padding(.top, 12)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
                 }
                 Spacer()
             }
             .padding(.horizontal)
             .padding(.top, 16)
             
-            // Карточка погоды
-            VStack(spacing: 12) {
-                if let peak = selectedPeak {
-                    weatherOverlayView(for: peak)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
+  
             
         } // закрывает ZStack
         .onAppear {
             syncRenderedPeaks(newItems: displayedPeaks)
+            isTrailInProgress = false
         }
         .onChange(of: selectedTrail?.id) { _, _ in
             syncRenderedPeaks(newItems: displayedPeaks)
@@ -679,7 +694,9 @@ struct MainMapView: View {
         .sheet(isPresented: $isShowingSafetyConfirmation) {
             if let peak = selectedPeak, let route = selectedTrail {
                 TrailSafetyConfirmationView(peak: peak, route: route, onConfirm: {
-                    // Здесь в будущем запуск пошаговой навигации по тропе
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                        isTrailInProgress = true
+                    }
                 })
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -690,8 +707,25 @@ struct MainMapView: View {
         } message: {
             Text(conquestMessage)
         }
-    } // закрывает var body
-
+        .sheet(isPresented: $isShowingTimingsSheet) {
+            if let route = selectedTrail {
+                TrailTimingsView(
+                    route: route,
+                    focusedPointId: focusedTimingPointId,
+                    loadTiming: { point in loadTiming(for: route, point: point) },
+                    saveTiming: { text, point in saveTiming(text, for: route, point: point) }
+                )
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+        }
+        .alert(tappedTimingPointTitle ?? "", isPresented: $isShowingTimingPointTitleAlert) {
+            Button(L10n.t("common.ok"), role: .cancel) {}
+        }
+    }
+    // закрывает var body
+ 
+    
     private var searchBarView: some View {
         HStack {
             Image(systemName: "magnifyingglass")
@@ -793,28 +827,29 @@ struct MainMapView: View {
                                 .font(.caption.bold())
                                 .foregroundColor(.black)
                                 .padding(.horizontal, 16)
-                                .padding(.vertical, 8) // Меньше высоты
+                                .padding(.vertical, 8)
                                 .background(Color.green)
                                 .cornerRadius(8)
                         }
                         
-                        // Кнопка покорения пика (иконкой, чтобы сэкономить место)
+                        // Кнопка "Посмотреть тайминги"
                         Button(action: {
-                            attemptConquerPeak(for: route)
+                            focusedTimingPointId = nil
+                            isShowingTimingsSheet = true
                         }) {
-                            Image(systemName: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill")
-                                .font(.body)
-                                .foregroundColor(.white)
-                                .padding(8)
-                                .background(
-                                    viewModel.conqueredPeakNames.contains(route.targetPeakName)
-                                    ? Color.white.opacity(0.12)
-                                    : Color(red: 0.2, green: 0.8, blue: 0.5)
-                                )
-                                .cornerRadius(8)
+                            HStack(spacing: 4) {
+                                Image(systemName: "clock")
+                                Text("Тайминги")
+                            }
+                            .font(.caption.bold())
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color.white.opacity(0.15))
+                            .cornerRadius(8)
                         }
-                        .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
                     }
+                    
                 }
                 
                 // Разворачиваемое описание маршрута — показывается только если оно заполнено
@@ -853,6 +888,18 @@ struct MainMapView: View {
             )
             .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
         }
+    
+    private func timingKey(for route: Trail, point: TrailTimingPoint) -> String {
+        "trail_timing_\(route.name)_\(point.id)"
+    }
+
+    private func loadTiming(for route: Trail, point: TrailTimingPoint) -> String {
+        UserDefaults.standard.string(forKey: timingKey(for: route, point: point)) ?? ""
+    }
+
+    private func saveTiming(_ text: String, for route: Trail, point: TrailTimingPoint) {
+        UserDefaults.standard.set(text, forKey: timingKey(for: route, point: point))
+    }
     
     private func attemptConquerPeak(for route: Trail) {
         let thresholdMeters = 70.0
@@ -964,7 +1011,94 @@ struct MainMapView: View {
         .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
     }
     
+    
+        
+    private func activeNavigationView(for route: Trail) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("В пути")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.6))
+                    Text(route.localizedName)
+                        .font(.headline)
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "figure.hiking")
+                    .font(.title2)
+                    .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0))
+            }
+
+            HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.localizedDurationText)
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white)
+                    Text("время в пути")
+                        .font(.caption2)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: "%.1f км", route.distanceKm))
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white)
+                    Text("расстояние")
+                        .font(.caption2)
+                        .foregroundColor(.white.opacity(0.6))
+                }
+            }
+
+            HStack(spacing: 8) {
+                // Кнопка покорения пика — переехала сюда, доступна только во время маршрута
+                Button(action: {
+                    attemptConquerPeak(for: route)
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill")
+                        Text(viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "Покорено" : "Покорить пик")
+                    }
+                    .font(.caption.bold())
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(
+                        viewModel.conqueredPeakNames.contains(route.targetPeakName)
+                        ? Color.white.opacity(0.12)
+                        : Color(red: 0.2, green: 0.8, blue: 0.5)
+                    )
+                    .cornerRadius(10)
+                }
+                .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
+
+                // Кнопка отмены маршрута
+                Button(action: {
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                        isTrailInProgress = false
+                    }
+                }) {
+                    Image(systemName: "xmark")
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .frame(width: 44)
+                        .padding(.vertical, 12)
+                        .background(Color.red.opacity(0.85))
+                        .cornerRadius(10)
+                }
+            }
+        }
+        .padding(16)
+        .background(Color.black.opacity(0.85))
+        .cornerRadius(16)
+        .overlay(
+            RoundedRectangle(cornerRadius: 16)
+                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
+    }
     private func selectAndMoveToPeak(_ peak: Peak) {
+        isTrailInProgress = false
         searchText = ""
         isShowingResults = false
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
@@ -1061,6 +1195,32 @@ struct PeakAnnotationView: View {
         }
         .animation(.easeOut(duration: 0.2), value: iconSize)
         
+    }
+}
+
+struct TimingPointAnnotationView: View {
+    let title: String
+    let timeText: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(timeText.isEmpty ? title : timeText)
+                .font(.system(size: 11, weight: .bold))
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Color.black.opacity(0.75))
+                .foregroundColor(.white)
+                .cornerRadius(6)
+                .lineLimit(1)
+
+            Circle()
+                .fill(Color.white)
+                .frame(width: 14, height: 14)
+                .overlay(
+                    Circle().stroke(Color.black.opacity(0.3), lineWidth: 1.5)
+                )
+                .shadow(color: .black.opacity(0.4), radius: 3, x: 0, y: 1)
+        }
     }
 }
     struct PeakClusterAnnotationView: View {

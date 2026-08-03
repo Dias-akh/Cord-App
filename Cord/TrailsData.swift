@@ -13,7 +13,14 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492),
             gpxFileName: "Furmanov",
             distanceKm: 5.4,
-            durationText: "Подъем 5-6 часов (В среднем темпе)"
+            durationText: "Подъем 5-6 часов (В среднем темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Медео", coordinate: CLLocationCoordinate2D(latitude: 43.159939, longitude: 77.058333), timingText: "5:00 - 7:30"),
+                TrailTimingPoint(id: "2", title: "Кимасар", coordinate: CLLocationCoordinate2D(latitude: 43.162479, longitude: 77.087781), timingText: "6:30 - 9:30"),
+                TrailTimingPoint(id: "3", title: "Качели", coordinate: CLLocationCoordinate2D(latitude: 43.159492, longitude: 77.103585), timingText: "7:45 - 10:00"),
+                TrailTimingPoint(id: "4", title: "Поляна Энтузиастов", coordinate: CLLocationCoordinate2D(latitude: 43.155253, longitude: 77.114664), timingText: "9:00 - 11:20"),
+                TrailTimingPoint(id: "5", title: "Гора Фурманова", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), timingText: "10:00 - 12:20")
+                ]
         ),
         Trail(
             name: "Аюсай - БАО",
@@ -45,7 +52,7 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.159895, longitude: 77.058176),
             gpxFileName: "букреева",
             distanceKm: 9.1,
-            durationText: "Подъем 6-7 часов (В среднем темпе)"
+            durationText: "Подъем 6-7 часов (В среднем темпе)",
         ),Trail(
             name: "Кок Жайлау",
             targetPeakName: "Кок Жайлау 2250 м",
@@ -65,7 +72,15 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.142874, longitude: 77.116703),
             gpxFileName: "Panorama",
             distanceKm: 9,
-            durationText: "Подъем 5 часов (В среднем темпе)"
+            durationText: "Подъем 5 часов (В среднем темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Медео", coordinate: CLLocationCoordinate2D(latitude: 43.159939, longitude: 77.058333), timingText: "5:00 - 7:30"),
+                TrailTimingPoint(id: "2", title: "Кимасар", coordinate: CLLocationCoordinate2D(latitude: 43.162479, longitude: 77.087781), timingText: "6:30 - 9:30"),
+                TrailTimingPoint(id: "3", title: "Качели", coordinate: CLLocationCoordinate2D(latitude: 43.159492, longitude: 77.103585), timingText: "7:45 - 10:00"),
+                TrailTimingPoint(id: "4", title: "Поляна Энтузиастов", coordinate: CLLocationCoordinate2D(latitude: 43.155253, longitude: 77.114664), timingText: "9:00 - 11:20"),
+                TrailTimingPoint(id: "5", title: "Гора Фурманова", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), timingText: "10:00 - 12:20"),
+                TrailTimingPoint(id: "6", title: "Пик Панорама", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685), timingText: "11:10 - 13:30")
+                ]
         ),Trail(
             name: "Малая Алматинская кругосветка (Пик Башута по пути)",
             targetPeakName: "Пик Башута 3355 м",
@@ -75,7 +90,18 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.113268, longitude: 77.110987),
             gpxFileName: "МАК",
             distanceKm: 13,
-            durationText: "Путь от 8 часов (В среднем темпе)"
+            durationText: "Путь от 8 часов (В среднем темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Медео", coordinate: CLLocationCoordinate2D(latitude: 43.159939, longitude: 77.058333), timingText: "5:00 - 7:30"),
+                TrailTimingPoint(id: "2", title: "Кимасар", coordinate: CLLocationCoordinate2D(latitude: 43.162479, longitude: 77.087781), timingText: "6:30 - 9:30"),
+                TrailTimingPoint(id: "3", title: "Качели", coordinate: CLLocationCoordinate2D(latitude: 43.159492, longitude: 77.103585), timingText: "7:45 - 10:00"),
+                TrailTimingPoint(id: "4", title: "Поляна Энтузиастов", coordinate: CLLocationCoordinate2D(latitude: 43.155253, longitude: 77.114664), timingText: "9:00 - 11:20"),
+                TrailTimingPoint(id: "5", title: "Гора Фурманова", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), timingText: "10:00 - 12:20"),
+                TrailTimingPoint(id: "6", title: "Пик Панорама", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685), timingText: "11:10 - 13:30"),
+                TrailTimingPoint(id: "7", title: "Пик Башута", coordinate: CLLocationCoordinate2D(latitude: 43.135770, longitude: 77.115955), timingText: "12:00 - 14:30"),
+                TrailTimingPoint(id: "8", title: "Пик Чимбулачка", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084), timingText: "13:45 - 16:10"),
+                TrailTimingPoint(id: "9", title: "Комби 2", coordinate: CLLocationCoordinate2D(latitude: 43.113183, longitude: 77.110878), timingText: "14:55 - 17:00")
+            ]
         ),Trail(
             name: "Малая Алматинская кругосветка (Пик Чимбулачка по пути)",
             targetPeakName: "Пик Чимбулачка 3450 м м",

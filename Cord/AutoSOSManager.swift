@@ -88,21 +88,21 @@ class AutoSOSManager: NSObject, ObservableObject {
         print(" Трансляция SOS остановлена")
     }
     
-    // MARK: - Реакция на реальную передачу координат ретранслятору
+    // MARK: Реакция на реальную передачу координат ретранслятору
     private func handleSignalRelayed() {
         guard isBroadcasting else { return } // не дублируем, если уже остановили
         rescueSignalReceived = true
         stopSOS()
     }
     
-    // MARK: - Настройка GPS
+    // MARK: Настройка гпс
     private func setupLocationManager() {
         locationManager.delegate = self
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
         locationManager.requestWhenInUseAuthorization()
     }
     
-    // MARK: - Сеть (офлайн-очередь)
+    // MARK: Сеть (офлайн-очередь)
     private func setupNetworkMonitor() {
         networkMonitor.pathUpdateHandler = { [weak self] path in
             guard let self = self else { return }
@@ -185,7 +185,7 @@ class AutoSOSManager: NSObject, ObservableObject {
         }
     }
     
-    // MARK: - Уведомления
+    // MARK: Уведомления
     private func requestNotificationPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             if granted { print("Разрешение на уведомления получено.") }
@@ -227,14 +227,14 @@ class AutoSOSManager: NSObject, ObservableObject {
     }
 }
 
-// MARK: - CoreLocation (Обновление GPS)
+// MARK: CoreLocation (Обновление GPS)
 extension AutoSOSManager: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         myLastLocation = locations.last
     }
 }
 
-// MARK: - Маячок (Отдаем координаты)
+// MARK: Маячок (Отдаем координаты)
 extension AutoSOSManager: CBPeripheralManagerDelegate {
     func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
         if peripheral.state == .poweredOn {
