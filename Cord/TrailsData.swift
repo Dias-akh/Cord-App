@@ -52,7 +52,7 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.159895, longitude: 77.058176),
             gpxFileName: "букреева",
             distanceKm: 9.1,
-            durationText: "Подъем 6-7 часов (В среднем темпе)",
+            durationText: "Подъем 6-7 часов (В среднем темпе)"
         ),Trail(
             name: "Кок Жайлау",
             targetPeakName: "Кок Жайлау 2250 м",

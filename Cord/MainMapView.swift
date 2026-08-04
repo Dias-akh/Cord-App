@@ -1,5 +1,7 @@
 import SwiftUI
 import MapKit
+import CoreLocation
+import UIKit
 import Foundation
 import Combine
 
@@ -251,11 +253,9 @@ struct MainMapView: View {
     @State private var bottomOverlayMinY: CGFloat = .infinity
     @State private var mapAreaSize: CGSize = .zero
     @State private var isTrailInProgress: Bool = false
-    @State private var isShowingTimingsSheet: Bool = false
-    @State private var timingsDraft: String = ""
-    @State private var focusedTimingPointId: String? = nil
     @State private var tappedTimingPointTitle: String? = nil
     @State private var isShowingTimingPointTitleAlert: Bool = false
+    @Namespace private var mapScope
     
     private struct TopOverlayMaxYKey: PreferenceKey {
         static var defaultValue: CGFloat = 0
@@ -576,7 +576,7 @@ struct MainMapView: View {
         ZStack(alignment: .bottom) {
             
             // Карта
-            Map(position: $cameraPosition) {
+            Map(position: $cameraPosition, scope: mapScope) {
                 
                 // Линия маршрута, если он выбран.
                 // Стиль "Strava/AllTrails": широкая белая обводка снизу
@@ -611,11 +611,13 @@ struct MainMapView: View {
                                 .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0)) // тот же акцент, что и линия тропы
                         }
                     }
-                    
                     .annotationTitles(.hidden)
+                    
+                    // Белые точки с таймингами вдоль маршрута.
+                    // Показывают заданное разработчиком время (timingText), тап — алерт с названием места.
                     ForEach(route.timingPoints) { point in
                         Annotation(point.title, coordinate: point.coordinate) {
-                            TimingPointAnnotationView(text: point.timingText)
+                            TimingPointAnnotationView(title: point.title, timeText: point.timingText)
                                 .onTapGesture {
                                     tappedTimingPointTitle = point.title
                                     isShowingTimingPointTitleAlert = true
@@ -623,10 +625,7 @@ struct MainMapView: View {
                         }
                         .annotationTitles(.hidden)
                     }
-                    
                 }
-                
-                
                 
                 ForEach(renderedPeakItems) { item in
                     Annotation(item.peak.name, coordinate: item.peak.coordinate) {
@@ -647,17 +646,12 @@ struct MainMapView: View {
                 }
                 UserAnnotation()
             }
-            
-            
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
                 cameraDistance = context.camera.distance
                 syncRenderedPeaks(newItems: displayedPeaks)
             }
-            .mapControls {
-                MapUserLocationButton() // Кнопка "найти меня"
-                MapCompass()            // Компас (полезно для 3D карты)
-            }
+        
             .ignoresSafeArea()
             
             // Поиск + карточка маршрута
@@ -678,7 +672,18 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.top, 16)
             
-  
+            // Нижняя карточка: либо погода (до старта), либо виджет "в пути" (после старта)
+            VStack(spacing: 12) {
+                if isTrailInProgress, let route = selectedTrail {
+                    activeNavigationView(for: route)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if let peak = selectedPeak {
+                    weatherOverlayView(for: peak)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .padding(.horizontal)
+            .padding(.bottom, 24)
             
         } // закрывает ZStack
         .onAppear {
@@ -688,6 +693,7 @@ struct MainMapView: View {
         .onChange(of: selectedTrail?.id) { _, _ in
             syncRenderedPeaks(newItems: displayedPeaks)
             isTrailDescriptionExpanded = false
+            isTrailInProgress = false
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
@@ -707,25 +713,14 @@ struct MainMapView: View {
         } message: {
             Text(conquestMessage)
         }
-        .sheet(isPresented: $isShowingTimingsSheet) {
-            if let route = selectedTrail {
-                TrailTimingsView(
-                    route: route,
-                    focusedPointId: focusedTimingPointId,
-                    loadTiming: { point in loadTiming(for: route, point: point) },
-                    saveTiming: { text, point in saveTiming(text, for: route, point: point) }
-                )
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
-            }
-        }
         .alert(tappedTimingPointTitle ?? "", isPresented: $isShowingTimingPointTitleAlert) {
             Button(L10n.t("common.ok"), role: .cancel) {}
         }
-    }
-    // закрывает var body
- 
-    
+        
+        .mapScope(mapScope)
+        
+    } // закрывает var body
+
     private var searchBarView: some View {
         HStack {
             Image(systemName: "magnifyingglass")
@@ -794,13 +789,13 @@ struct MainMapView: View {
                     }
                     
                     Spacer()
-                    
                     Button(action: {
                         selectedTrail = nil
+                        selectedPeak = nil
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.white.opacity(0.5))
-                            .font(.body) // Сделали кнопку закрытия аккуратнее
+                            .font(.body)
                     }
                 }
                 
@@ -817,39 +812,18 @@ struct MainMapView: View {
                     
                     Spacer()
                     
-                    // Кнопки располагаем горизонтально для экономии высоты
-                    HStack(spacing: 8) {
-                        // Кнопка старта
-                        Button(action: {
-                            isShowingSafetyConfirmation = true
-                        }) {
-                            Text(L10n.t("map.start"))
-                                .font(.caption.bold())
-                                .foregroundColor(.black)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 8)
-                                .background(Color.green)
-                                .cornerRadius(8)
-                        }
-                        
-                        // Кнопка "Посмотреть тайминги"
-                        Button(action: {
-                            focusedTimingPointId = nil
-                            isShowingTimingsSheet = true
-                        }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "clock")
-                                Text("Тайминги")
-                            }
+                    // Кнопка старта
+                    Button(action: {
+                        isShowingSafetyConfirmation = true
+                    }) {
+                        Text(L10n.t("map.start"))
                             .font(.caption.bold())
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(Color.white.opacity(0.15))
+                            .background(Color.green)
                             .cornerRadius(8)
-                        }
                     }
-                    
                 }
                 
                 // Разворачиваемое описание маршрута — показывается только если оно заполнено
@@ -888,18 +862,6 @@ struct MainMapView: View {
             )
             .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
         }
-    
-    private func timingKey(for route: Trail, point: TrailTimingPoint) -> String {
-        "trail_timing_\(route.name)_\(point.id)"
-    }
-
-    private func loadTiming(for route: Trail, point: TrailTimingPoint) -> String {
-        UserDefaults.standard.string(forKey: timingKey(for: route, point: point)) ?? ""
-    }
-
-    private func saveTiming(_ text: String, for route: Trail, point: TrailTimingPoint) {
-        UserDefaults.standard.set(text, forKey: timingKey(for: route, point: point))
-    }
     
     private func attemptConquerPeak(for route: Trail) {
         let thresholdMeters = 70.0
@@ -1010,9 +972,27 @@ struct MainMapView: View {
         )
         .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
     }
-    
-    
-        
+
+        // Компас и кнопка локации — правый нижний угол, скрываются при выборе пика
+        private var compassOverlayUnscoped: some View {
+            VStack {
+                Spacer()
+                HStack {
+                    Spacer()
+                    if selectedPeak == nil {
+                        VStack(spacing: 8) {
+                            MapCompass()
+                            MapUserLocationButton()
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                .padding(.trailing, 16)
+                .padding(.bottom, 100) // чтобы не залезать под нижнюю карточку погоды/навигации
+            }
+        }
+
+    // 4.2 ВИДЖЕТ "В ПУТИ" — показывается вместо погоды, пока isTrailInProgress == true
     private func activeNavigationView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -1051,7 +1031,7 @@ struct MainMapView: View {
             }
 
             HStack(spacing: 8) {
-                // Кнопка покорения пика — переехала сюда, доступна только во время маршрута
+                // Кнопка покорения пика — доступна только во время маршрута
                 Button(action: {
                     attemptConquerPeak(for: route)
                 }) {
@@ -1097,6 +1077,29 @@ struct MainMapView: View {
         )
         .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
     }
+
+        // Компас и кнопка локации — правый нижний угол, как в обычных картах.
+        // Скрываются при выборе пика/маршрута.
+        @ViewBuilder
+        private var compassOverlayScoped: some View {
+            if selectedPeak == nil {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        VStack(spacing: 10) {
+                            MapCompass(scope: mapScope)
+                            MapUserLocationButton(scope: mapScope)
+                        }
+                        .buttonBorderShape(.circle)
+                    }
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 24)
+                }
+                .transition(.opacity)
+            }
+        }
+
     private func selectAndMoveToPeak(_ peak: Peak) {
         isTrailInProgress = false
         searchText = ""
@@ -1198,6 +1201,7 @@ struct PeakAnnotationView: View {
     }
 }
 
+// Точка тайминга на карте: белый кружок, над ним время (если задано разработчиком) или название точки
 struct TimingPointAnnotationView: View {
     let title: String
     let timeText: String
@@ -1223,6 +1227,7 @@ struct TimingPointAnnotationView: View {
         }
     }
 }
+
     struct PeakClusterAnnotationView: View {
         let hiddenCount: Int
 
