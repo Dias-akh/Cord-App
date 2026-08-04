@@ -253,8 +253,8 @@ struct MainMapView: View {
     @State private var bottomOverlayMinY: CGFloat = .infinity
     @State private var mapAreaSize: CGSize = .zero
     @State private var isTrailInProgress: Bool = false
-    @State private var tappedTimingPointTitle: String? = nil
-    @State private var isShowingTimingPointTitleAlert: Bool = false
+    @State private var isShowingTimingsSheet: Bool = false
+    @State private var focusedTimingPointID: String? = nil
     @Namespace private var mapScope
     
     private struct TopOverlayMaxYKey: PreferenceKey {
@@ -331,12 +331,7 @@ struct MainMapView: View {
     
     
     // СПИСОК МАРШРУТОВ
-    
-    
-    // Каждый маршрут привязан к targetPeakName это имени пика из массива peaks,
-    // при тапе на который он появится. Чтобы добавить новый маршрут — просто
-    // добавь новый Trail с нужным targetPeakName в этот массив.
-    
+
     private let trails: [Trail] = TrailsData.all
     // Ищет маршрут, привязанный к конкретному пику (по имени)
     private func trail(for peak: Peak) -> Trail? {
@@ -470,6 +465,33 @@ struct MainMapView: View {
             return minDistance <= nearTrailDistanceMeters
         }
     }
+    
+    
+    // Определяет, в какую сторону должна "смотреть" выноска тайминга,
+        // чтобы не перекрывать маршрут: смотрим, куда идёт тропа рядом
+        // с этой точкой, и уводим подпись в противоположную сторону.
+        private func leaderDirection(for point: TrailTimingPoint, in route: Trail) -> CalloutLeaderDirection {
+            let line = route.lineCoordinates
+            guard line.count >= 2 else { return .right }
+
+            var closestIndex = 0
+            var closestDistance = Double.greatestFiniteMagnitude
+            for i in 0..<(line.count - 1) {
+                let d = distanceFromPoint(point.coordinate, toSegmentStart: line[i], end: line[i + 1])
+                if d < closestDistance {
+                    closestDistance = d
+                    closestIndex = i
+                }
+            }
+
+            let start = line[closestIndex]
+            let end = line[closestIndex + 1]
+            let dLon = end.longitude - start.longitude
+
+            // Тропа идёт на восток (вправо на карте) → уводим подпись влево, и наоборот
+            return dLon >= 0 ? .left : .right
+        }
+    
     
     // Расстояние от точки до отрезка в метрах (плоская проекция градусов в метры,
     // этого достаточно для масштаба одного города/ущелья)
@@ -616,15 +638,21 @@ struct MainMapView: View {
                     // Белые точки с таймингами вдоль маршрута.
                     // Показывают заданное разработчиком время (timingText), тап — алерт с названием места.
                     ForEach(route.timingPoints) { point in
-                        Annotation(point.title, coordinate: point.coordinate) {
-                            TimingPointAnnotationView(title: point.title, timeText: point.timingText)
-                                .onTapGesture {
-                                    tappedTimingPointTitle = point.title
-                                    isShowingTimingPointTitleAlert = true
-                                }
-                        }
-                        .annotationTitles(.hidden)
-                    }
+                                            Annotation(point.title, coordinate: point.coordinate, anchor: .bottom) {
+                                                TimingPointAnnotationView(
+                                                    title: point.title,
+                                                    timeText: point.timingText,
+                                                    direction: leaderDirection(for: point, in: route),
+                                                    isFocused: focusedTimingPointID == point.id,
+                                                    currentDistance: cameraDistance
+                                                )
+                                                .onTapGesture {
+                                                    focusedTimingPointID = point.id
+                                                    isShowingTimingsSheet = true
+                                                }
+                                            }
+                                            .annotationTitles(.hidden)
+                                        }
                 }
                 
                 ForEach(renderedPeakItems) { item in
@@ -713,9 +741,15 @@ struct MainMapView: View {
         } message: {
             Text(conquestMessage)
         }
-        .alert(tappedTimingPointTitle ?? "", isPresented: $isShowingTimingPointTitleAlert) {
-            Button(L10n.t("common.ok"), role: .cancel) {}
-        }
+        .sheet(isPresented: $isShowingTimingsSheet, onDismiss: {
+                    focusedTimingPointID = nil
+                }) {
+                    if let route = selectedTrail {
+                        TrailTimingsSheetView(route: route, focusedID: focusedTimingPointID)
+                            .presentationDetents([.medium, .large])
+                            .presentationDragIndicator(.visible)
+                    }
+                }
         
         .mapScope(mapScope)
         
@@ -825,7 +859,24 @@ struct MainMapView: View {
                             .cornerRadius(8)
                     }
                 }
-                
+                // Кнопка открытия полного списка таймингов маршрута
+                                if !route.timingPoints.isEmpty {
+                                    Button(action: {
+                                        focusedTimingPointID = nil
+                                        isShowingTimingsSheet = true
+                                    }) {
+                                        HStack(spacing: 6) {
+                                            Image(systemName: "clock.fill")
+                                            Text("Посмотреть тайминги")
+                                        }
+                                        .font(.caption.bold())
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(Color.white.opacity(0.12))
+                                        .cornerRadius(8)
+                                    }
+                                }
                 // Разворачиваемое описание маршрута — показывается только если оно заполнено
                 if !route.routeDescription.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
@@ -1201,31 +1252,97 @@ struct PeakAnnotationView: View {
     }
 }
 
-// Точка тайминга на карте: белый кружок, над ним время (если задано разработчиком) или название точки
+
+
+
+
+// Точка тайминга на карте: тонкая линия-выноска от фиксированной координаты
+// + подпись на её конце. Цвет — тот же акцент, что и у линии маршрута.
+// Точка тайминга на карте: линия-выноска от фиксированной координаты к подписи.
+// Все точки (якорь, излом, конец линии, подпись) заданы в одной системе координат
+// фиксированного канваса — поэтому линия не "слетает" при зуме/панораме.
 struct TimingPointAnnotationView: View {
     let title: String
     let timeText: String
+    let direction: CalloutLeaderDirection
+    let isFocused: Bool
+    let currentDistance: Double
+
+    private let accentColor = Color(red: 1.0, green: 0.65, blue: 0.05) // оранжево-жёлтый акцент для таймингов
+
+    private let canvasWidth: CGFloat = 110
+    private let canvasHeight: CGFloat = 55
+
+    private let diagonalDX: CGFloat = 19
+    private let diagonalDY: CGFloat = 12
+    private let horizontalLength: CGFloat = 31
+
+    private var anchorPoint: CGPoint { CGPoint(x: canvasWidth / 2, y: canvasHeight) }
+
+    private var bendPoint: CGPoint {
+        let sign: CGFloat = direction == .right ? 1 : -1
+        return CGPoint(x: anchorPoint.x + sign * diagonalDX, y: anchorPoint.y - diagonalDY)
+    }
+
+    private var endPoint: CGPoint {
+        let sign: CGFloat = direction == .right ? 1 : -1
+        return CGPoint(x: bendPoint.x + sign * horizontalLength, y: bendPoint.y)
+    }
+
+    // Фейд при отдалении камеры — растворяются раньше, чем подписи пиков
+    private let fullVisibleDistance: Double = 20000
+    private let hiddenDistance: Double = 38000
+
+    private var fadeOpacity: Double {
+        if currentDistance <= fullVisibleDistance { return 1.0 }
+        if currentDistance >= hiddenDistance { return 0.0 }
+        let delta = hiddenDistance - fullVisibleDistance
+        return 1.0 - ((currentDistance - fullVisibleDistance) / delta)
+    }
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(timeText.isEmpty ? title : timeText)
-                .font(.system(size: 11, weight: .bold))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .background(Color.black.opacity(0.75))
-                .foregroundColor(.white)
-                .cornerRadius(6)
-                .lineLimit(1)
+        ZStack {
+            Path { path in
+                path.move(to: anchorPoint)
+                path.addLine(to: bendPoint)
+                path.addLine(to: endPoint)
+            }
+            .stroke(accentColor, style: StrokeStyle(lineWidth: isFocused ? 3.2 : 2.2, lineCap: .round, lineJoin: .round))
 
             Circle()
-                .fill(Color.white)
-                .frame(width: 14, height: 14)
-                .overlay(
-                    Circle().stroke(Color.black.opacity(0.3), lineWidth: 1.5)
-                )
-                .shadow(color: .black.opacity(0.4), radius: 3, x: 0, y: 1)
+                .fill(accentColor)
+                .frame(width: isFocused ? 8 : 6, height: isFocused ? 8 : 6)
+                .overlay(Circle().stroke(Color.white, lineWidth: 1.2))
+                .position(anchorPoint)
+
+            VStack(alignment: direction == .right ? .leading : .trailing, spacing: 1) {
+                Text(title)
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                if !timeText.isEmpty {
+                    Text(timeText)
+                        .font(.system(size: 7, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.85))
+                }
+            }
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2.5)
+            .background(accentColor.opacity(0.92))
+            .cornerRadius(4)
+            .fixedSize()
+            .position(x: endPoint.x + (direction == .right ? 26 : -26), y: endPoint.y)
         }
+        .frame(width: canvasWidth, height: canvasHeight)
+        .opacity(fadeOpacity)
+        .animation(.easeOut(duration: 0.2), value: isFocused)
+        .animation(.easeOut(duration: 0.25), value: fadeOpacity)
     }
+}
+
+enum CalloutLeaderDirection {
+    case left
+    case right
 }
 
     struct PeakClusterAnnotationView: View {
