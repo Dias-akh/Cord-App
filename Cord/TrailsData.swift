@@ -104,7 +104,7 @@ enum TrailsData {
             ]
         ),Trail(
             name: "Малая Алматинская кругосветка (Пик Чимбулачка по пути)",
-            targetPeakName: "Пик Чимбулачка 3450 м м",
+            targetPeakName: "Пик Чимбулачка 3450 м",
             startTitle: "Медео",
             startCoordinate: CLLocationCoordinate2D(latitude: 43.159858, longitude: 77.058196),
             endTitle: "Пик Чимбулачка",

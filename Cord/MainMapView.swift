@@ -1268,8 +1268,8 @@ struct TimingPointAnnotationView: View {
     let isFocused: Bool
     let currentDistance: Double
 
-    private let accentColor = Color(red: 1.0, green: 0.65, blue: 0.05) // оранжево-жёлтый акцент для таймингов
-
+    private let accentColor = Color(red: 0.58, green: 0.2, blue: 0.92)
+    
     private let canvasWidth: CGFloat = 110
     private let canvasHeight: CGFloat = 55
 
@@ -1310,10 +1310,10 @@ struct TimingPointAnnotationView: View {
             .stroke(accentColor, style: StrokeStyle(lineWidth: isFocused ? 3.2 : 2.2, lineCap: .round, lineJoin: .round))
 
             Circle()
-                .fill(accentColor)
-                .frame(width: isFocused ? 8 : 6, height: isFocused ? 8 : 6)
-                .overlay(Circle().stroke(Color.white, lineWidth: 1.2))
-                .position(anchorPoint)
+                            .fill(accentColor)
+                            .frame(width: isFocused ? 13 : 10, height: isFocused ? 13 : 10)
+                            .overlay(Circle().stroke(Color.white, lineWidth: 1.6))
+                            .position(anchorPoint)
 
             VStack(alignment: direction == .right ? .leading : .trailing, spacing: 1) {
                 Text(title)
