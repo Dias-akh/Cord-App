@@ -5,15 +5,9 @@ import UIKit
 import Foundation
 import Combine
 
-// МОДЕЛИ ДАННЫХ
-
-
-// Уровень важности пика — определяет, насколько "живучим" он будет
-// при отдалении камеры (кто кого перекрывает) и насколько крупной
-// будет его иконка/подпись.
 enum PeakTier: Int {
-    case major = 2   // Топовые вершины — видны почти всегда, иконки крупнее
-    case medium = 1  // Всё остальное: обычные пики, водопады, ледники, холмы
+    case major = 2
+    case medium = 1
 }
 
 struct Peak: Identifiable {
@@ -21,17 +15,14 @@ struct Peak: Identifiable {
     let name: String
     let coordinate: CLLocationCoordinate2D
     let imageName: String
-//    var imageName: String = "peak_logo" // Картинка по умолчанию
 }
 
 extension Peak {
-    // Важность выводим из imageName, ничего в данных менять не нужно
-    // При желании можно переопределить вручную для конкретных пиков
     var tier: PeakTier {
         switch imageName {
         case "elite_peak":
             return .major
-        default: // peak_logo, wata, lednik, girly_peaks и т.п. — один уровень
+        default:
             return .medium
         }
     }
@@ -41,12 +32,6 @@ struct PeakDisplayItem: Identifiable {
     var hiddenCount: Int = 0
     var id: Peak.ID { peak.id }
 }
-
-// МОДЕЛЬ МАРШРУТА
-// Один маршрут от точки А до точки Б.
-// Привязывается к конкретному пику по имени — когда пользователь
-// тапает на этот пик, маршрут подгружается и рисуется на карте
-
 
 struct WeatherResponse: Decodable {
     let daily: DailyWeatherData
@@ -74,9 +59,7 @@ struct DailyForecast: Identifiable {
     let icon: String
 }
 
-//
-// 2. ВЬЮ-МОДЕЛЬ ДЛЯ ПОГОДЫ (Обновлено для Swift 6)
-//
+// 2. ВЬЮ МОДЕЛЬ ДЛЯ ПОГОДЫ
 
 @MainActor
 class WeatherManager: ObservableObject {
@@ -220,9 +203,8 @@ final class PeakConquestLocationManager: NSObject, ObservableObject, CLLocationM
     }
 }
 
-//
-// 3. ОСНОВНОЙ ЭКРАН КАРТЫ
-//
+
+// ОСНОВНОЙ ЭКРАН КАРТЫ
 
 struct MainMapView: View {
     @EnvironmentObject var viewModel: AuthViewModel
@@ -245,6 +227,7 @@ struct MainMapView: View {
     @State private var selectedPeak: Peak? = nil
     @State private var selectedTrail: Trail? = nil
     @State private var isTrailDescriptionExpanded: Bool = false
+    @State private var isWeatherExpanded: Bool = true
     @State private var renderedPeakItems: [PeakDisplayItem] = []
     @State private var visiblePeakIDs: Set<Peak.ID> = []
     @State private var conquestMessage = ""
@@ -599,28 +582,24 @@ struct MainMapView: View {
             
             // Карта
             Map(position: $cameraPosition, scope: mapScope) {
-                
-                // Линия маршрута, если он выбран.
-                // Стиль "Strava/AllTrails": широкая белая обводка снизу
-                // + узкая цветная линия сверху — даёт чёткий контраст на любом фоне карты.
+              
                 if let route = selectedTrail {
                     
-                    // 1) Белая обводка рисуется первой, поэтому оказывается под линией
+                   
                     MapPolyline(coordinates: route.lineCoordinates)
                         .stroke(
                             Color.white,
-                            style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round)
+                            style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round)
                         )
                     
-                    // 2) Основная цветная линия — поверх белой, чуть уже
+                    
                     MapPolyline(coordinates: route.lineCoordinates)
                         .stroke(
-                            Color(red: 0.99, green: 0.29, blue: 0.0), // насыщенный оранжево-красный, а-ля Strava
-                            style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round)
+                            Color(red: 0.99, green: 0.29, blue: 0.0), // Strava
+                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
                         )
                     
-                    // Точка А (старт маршрута, напр. Медео) — флажок вместо кружка,
-                    // чтобы визуально не путать с меткой текущего местоположения (UserAnnotation).
+                   
                     Annotation(route.startTitle, coordinate: route.startCoordinate) {
                         ZStack {
                             Circle()
@@ -630,13 +609,12 @@ struct MainMapView: View {
                             
                             Image(systemName: "flag.fill")
                                 .font(.system(size: 15, weight: .bold))
-                                .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0)) // тот же акцент, что и линия тропы
+                                .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0))
                         }
                     }
                     .annotationTitles(.hidden)
                     
-                    // Белые точки с таймингами вдоль маршрута.
-                    // Показывают заданное разработчиком время (timingText), тап — алерт с названием места.
+                    
                     ForEach(route.timingPoints) { point in
                                             Annotation(point.title, coordinate: point.coordinate, anchor: .bottom) {
                                                 TimingPointAnnotationView(
@@ -682,7 +660,7 @@ struct MainMapView: View {
         
             .ignoresSafeArea()
             
-            // Поиск + карточка маршрута
+    
             VStack(spacing: 0) {
                 if !isTrailInProgress {
                     searchBarView
@@ -700,7 +678,7 @@ struct MainMapView: View {
             .padding(.horizontal)
             .padding(.top, 16)
             
-            // Нижняя карточка: либо погода (до старта), либо виджет "в пути" (после старта)
+            
             VStack(spacing: 12) {
                 if isTrailInProgress, let route = selectedTrail {
                     activeNavigationView(for: route)
@@ -809,12 +787,11 @@ struct MainMapView: View {
     // 4.1 КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
-            VStack(alignment: .leading, spacing: 10) { // Уменьшили межстрочный интервал
-                // Заголовок и крестик закрытия
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(route.localizedName)
-                            .font(.subheadline.bold()) // Менее крупный шрифт
+                            .font(.subheadline.bold())
                             .foregroundColor(.white)
                             .lineLimit(1)
                         Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
@@ -833,11 +810,11 @@ struct MainMapView: View {
                     }
                 }
                 
-                // Блок с информацией и кнопками действий в один ряд
+                
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(route.localizedDurationText)
-                            .font(.headline.bold()) // Компактнее, чем title2
+                            .font(.headline.bold())
                             .foregroundColor(.white)
                         Text(L10n.formatted("map.onFoot", route.distanceKm))
                             .font(.caption2)
@@ -846,7 +823,6 @@ struct MainMapView: View {
                     
                     Spacer()
                     
-                    // Кнопка старта
                     Button(action: {
                         isShowingSafetyConfirmation = true
                     }) {
@@ -859,7 +835,6 @@ struct MainMapView: View {
                             .cornerRadius(8)
                     }
                 }
-                // Кнопка открытия полного списка таймингов маршрута
                                 if !route.timingPoints.isEmpty {
                                     Button(action: {
                                         focusedTimingPointID = nil
@@ -877,7 +852,7 @@ struct MainMapView: View {
                                         .cornerRadius(8)
                                     }
                                 }
-                // Разворачиваемое описание маршрута — показывается только если оно заполнено
+                
                 if !route.routeDescription.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Button(action: {
@@ -891,7 +866,7 @@ struct MainMapView: View {
                                 Image(systemName: isTrailDescriptionExpanded ? "chevron.up" : "chevron.down")
                                     .font(.caption2.bold())
                             }
-                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5)) // тот же зелёный акцент, что и кнопка "покорить"
+                            .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                         }
                         
                         if isTrailDescriptionExpanded {
@@ -904,9 +879,9 @@ struct MainMapView: View {
                     }
                 }
             }
-            .padding(12) // Уменьшили общий отступ с 16 до 12
-            .background(Color.black.opacity(0.85)) // Сделали чуть темнее, чтобы сливалось меньше
-            .cornerRadius(12) // Уменьшили радиус с 16
+            .padding(12)
+            .background(Color.black.opacity(0.85))
+            .cornerRadius(12)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .stroke(Color.white.opacity(0.1), lineWidth: 1)
@@ -955,76 +930,88 @@ struct MainMapView: View {
     }
     
     private func weatherOverlayView(for peak: Peak) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(peak.localizedName)
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                    Text(L10n.t("map.weatherForecast"))
-                        .font(.caption)
-                        .foregroundColor(.white.opacity(0.6))
-                }
-                
-                Spacer()
-                
-                Button(action: {
-                    selectedPeak = nil
-                    selectedTrail = nil
-                }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.white.opacity(0.5))
-                        .font(.title3)
-                }
-            }
-            
-            if weatherManager.isLoading {
-                HStack {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(peak.localizedName)
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                        Text(L10n.t("map.weatherForecast"))
+                            .font(.caption)
+                            .foregroundColor(.white.opacity(0.6))
+                    }
+                    
                     Spacer()
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    Spacer()
-                }
-                .frame(height: 60)
-            } else {
-                HStack(spacing: 16) {
-                    ForEach(weatherManager.forecasts) { day in
-                        VStack(spacing: 6) {
-                            Text(day.date)
-                                .font(.caption2)
-                                .foregroundColor(.white.opacity(0.7))
-                            
-                            Image(systemName: day.icon)
-                                .font(.system(size: 20))
-                                .foregroundColor(.white)
-                                .frame(height: 24)
-                            
-                            Text("\(day.maxTemp)°")
-                                .font(.footnote)
-                                .fontWeight(.semibold)
-                                .foregroundColor(.white)
-                            
-                            Text("\(day.minTemp)°")
-                                .font(.caption2)
-                                .foregroundColor(.white.opacity(0.5))
+                    
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            isWeatherExpanded.toggle()
                         }
-                        .frame(maxWidth: .infinity)
+                    }) {
+                        Image(systemName: isWeatherExpanded ? "chevron.up" : "chevron.down")
+                            .foregroundColor(.white.opacity(0.6))
+                            .font(.caption.bold())
+                            .frame(width: 28, height: 28)
+                    }
+                    
+                    Button(action: {
+                        selectedPeak = nil
+                        selectedTrail = nil
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(.white.opacity(0.5))
+                            .font(.title3)
+                    }
+                }
+                
+                if isWeatherExpanded {
+                    if weatherManager.isLoading {
+                        HStack {
+                            Spacer()
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            Spacer()
+                        }
+                        .frame(height: 60)
+                    } else {
+                        HStack(spacing: 16) {
+                            ForEach(weatherManager.forecasts) { day in
+                                VStack(spacing: 6) {
+                                    Text(day.date)
+                                        .font(.caption2)
+                                        .foregroundColor(.white.opacity(0.7))
+                                    
+                                    Image(systemName: day.icon)
+                                        .font(.system(size: 20))
+                                        .foregroundColor(.white)
+                                        .frame(height: 24)
+                                    
+                                    Text("\(day.maxTemp)°")
+                                        .font(.footnote)
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(.white)
+                                    
+                                    Text("\(day.minTemp)°")
+                                        .font(.caption2)
+                                        .foregroundColor(.white.opacity(0.5))
+                                }
+                                .frame(maxWidth: .infinity)
+                            }
+                        }
                     }
                 }
             }
+            .padding(16)
+            .background(Color.black.opacity(0.75))
+            .cornerRadius(16)
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(Color.white.opacity(0.1), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
         }
-        .padding(16)
-        .background(Color.black.opacity(0.75))
-        .cornerRadius(16)
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
-    }
 
-        // Компас и кнопка локации — правый нижний угол, скрываются при выборе пика
         private var compassOverlayUnscoped: some View {
             VStack {
                 Spacer()
@@ -1039,11 +1026,10 @@ struct MainMapView: View {
                     }
                 }
                 .padding(.trailing, 16)
-                .padding(.bottom, 100) // чтобы не залезать под нижнюю карточку погоды/навигации
+                .padding(.bottom, 100)
             }
         }
 
-    // 4.2 ВИДЖЕТ "В ПУТИ" — показывается вместо погоды, пока isTrailInProgress == true
     private func activeNavigationView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -1082,7 +1068,6 @@ struct MainMapView: View {
             }
 
             HStack(spacing: 8) {
-                // Кнопка покорения пика — доступна только во время маршрута
                 Button(action: {
                     attemptConquerPeak(for: route)
                 }) {
@@ -1103,7 +1088,6 @@ struct MainMapView: View {
                 }
                 .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
 
-                // Кнопка отмены маршрута
                 Button(action: {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
                         isTrailInProgress = false
@@ -1129,8 +1113,7 @@ struct MainMapView: View {
         .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
     }
 
-        // Компас и кнопка локации — правый нижний угол, как в обычных картах.
-        // Скрываются при выборе пика/маршрута.
+    
         @ViewBuilder
         private var compassOverlayScoped: some View {
             if selectedPeak == nil {
@@ -1158,12 +1141,11 @@ struct MainMapView: View {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         
         selectedPeak = peak
-        selectedTrail = trail(for: peak) // Если для этого пика есть маршрут — подключаем его
+        selectedTrail = trail(for: peak)
         weatherManager.fetchWeather(lat: peak.coordinate.latitude, lon: peak.coordinate.longitude)
         
         withAnimation(.easeInOut(duration: 1.5)) {
             if let route = selectedTrail {
-                // Показываем в кадре весь маршрут целиком (точку А и точку Б)
                 cameraPosition = .region(regionFitting(route.lineCoordinates))
             } else {
                 cameraPosition = .region(
@@ -1177,9 +1159,6 @@ struct MainMapView: View {
     }
 }
 
-//
-// ПИКИ НА КАРТЕ
-
 
 struct PeakAnnotationView: View {
     let name: String
@@ -1187,8 +1166,6 @@ struct PeakAnnotationView: View {
     let imageName: String
     let tier: PeakTier
     
-    // Пороги видимости текста зависят от важности пика:
-    // у "важных" пиков подпись держится дольше при отдалении.
     private var textFullVisibleDistance: Double {
         switch tier {
         case .major: return 60000
@@ -1212,8 +1189,7 @@ struct PeakAnnotationView: View {
         return 1.0 - (currentPosition / delta)
     }
     
-    // Размер иконки: у важных пиков он не просто не уменьшается при отдалении,
-    // а даже подрастает, чтобы они хорошо читались издалека и "перекрывали" соседей.
+
     private var iconSize: CGFloat {
         switch tier {
         case .major:
@@ -1255,12 +1231,6 @@ struct PeakAnnotationView: View {
 
 
 
-
-// Точка тайминга на карте: тонкая линия-выноска от фиксированной координаты
-// + подпись на её конце. Цвет — тот же акцент, что и у линии маршрута.
-// Точка тайминга на карте: линия-выноска от фиксированной координаты к подписи.
-// Все точки (якорь, излом, конец линии, подпись) заданы в одной системе координат
-// фиксированного канваса — поэтому линия не "слетает" при зуме/панораме.
 struct TimingPointAnnotationView: View {
     let title: String
     let timeText: String
@@ -1289,7 +1259,7 @@ struct TimingPointAnnotationView: View {
         return CGPoint(x: bendPoint.x + sign * horizontalLength, y: bendPoint.y)
     }
 
-    // Фейд при отдалении камеры — растворяются раньше, чем подписи пиков
+    
     private let fullVisibleDistance: Double = 20000
     private let hiddenDistance: Double = 38000
 
@@ -1348,7 +1318,7 @@ enum CalloutLeaderDirection {
     struct PeakClusterAnnotationView: View {
         let hiddenCount: Int
 
-        private var totalCount: Int { hiddenCount + 1 } // сам пик + скрытые соседи
+        private var totalCount: Int { hiddenCount + 1 }
 
         var body: some View {
             ZStack {

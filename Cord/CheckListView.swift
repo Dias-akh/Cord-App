@@ -8,12 +8,8 @@ struct SOSInstruction: Identifiable {
 
 struct CheckListView: View {
     @EnvironmentObject var viewModel: AuthViewModel
-    
-    // Подключаем наш менеджер SOS
     @EnvironmentObject var sosManager: AutoSOSManager
-    
     @State private var showNotifications = false
-    
     @State private var showSettings = false
     
     private var instructions: [SOSInstruction] {
@@ -148,7 +144,6 @@ struct CheckListView: View {
     }
 }
 
-// Вспомогательная функция для пульсации
 private extension CheckListView {
     func pulsingRing(elapsed: TimeInterval, offset: TimeInterval) -> some View {
         var t = (elapsed - offset).truncatingRemainder(dividingBy: cycleDuration)
@@ -168,7 +163,7 @@ private extension CheckListView {
     }
 }
 
-// MARK: - Превью
+// MARK: Превью
 #Preview {
     CheckListView()
         .environmentObject(AuthViewModel())

@@ -2,8 +2,8 @@ import Foundation
 import CoreLocation
 
 struct TrailTimingPoint: Identifiable, Equatable {
-    let id: String              // стабильный id для хранения (например "1", "spring", и т.п.)
-    let title: String           // подпись точки, например "Родник"
+    let id: String
+    let title: String
     let coordinate: CLLocationCoordinate2D
     let timingText: String
 

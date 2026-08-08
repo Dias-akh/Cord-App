@@ -4,7 +4,7 @@ struct NotificationsView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @Environment(\.dismiss) var dismiss // Закрывает модальное окно
     
-    // Переменные для всплывающего алерта (сообщения)
+
     @State private var showAlert = false
     @State private var alertMessage = ""
     

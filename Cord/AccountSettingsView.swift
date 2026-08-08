@@ -299,7 +299,7 @@ struct AccountSettingsView: View {
         .preferredColorScheme(.dark)
     }
     
-    // MARK: - ЛОГИКА: Обновление профиля в Firebase
+    // MARK: ЛОГИКА Обновление профиля в Firebase
     private func updateProfile() {
         guard let userId = Auth.auth().currentUser?.uid else { return }
         isSaving = true

@@ -11,8 +11,6 @@ struct MarketplaceDetailSheet: View {
             
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    
-                    // 1. ИЗОБРАЖЕНИЕ ТОВАРА / ТУРА
                     ZStack(alignment: .topTrailing) {
                         if item.imageURL.hasPrefix("http") {
                             AsyncImage(url: URL(string: item.imageURL)) { image in
@@ -35,8 +33,6 @@ struct MarketplaceDetailSheet: View {
                             }
                             .frame(height: 280)
                         }
-                        
-                        // Кнопка закрытия окна (крестик)
                         Button(action: { dismiss() }) {
                             Image(systemName: "xmark.circle.fill")
                                 .font(.system(size: 28))
@@ -45,7 +41,7 @@ struct MarketplaceDetailSheet: View {
                         }
                     }
                     
-                    // 2. ИНФОРМАЦИЯ
+                    
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
                             Text(item.category == "tour" ? L10n.t("store.serviceTour") : L10n.t("store.gearUpper"))
@@ -101,7 +97,7 @@ struct MarketplaceDetailSheet: View {
                 }
             }
             
-            // КНОПКА СВЯЗИ В WHATSAPP
+        
             VStack {
                 Button(action: {
                     let phone = item.sellerPhone ?? "77077211526"

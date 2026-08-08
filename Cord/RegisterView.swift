@@ -8,11 +8,11 @@ struct RegisterView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             
-            // Добавляем ScrollView для прокрутки 3-х полей
+            
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 14) {
                     
-                    // Логотип
+                    
                     VStack(spacing: 6) {
                         Image("logo")
                             .resizable()
@@ -26,7 +26,7 @@ struct RegisterView: View {
                     .padding(.top, 30)
                     .padding(.bottom, 5)
                     
-                    // Поля ввода
+                
                     VStack(spacing: 12) {
                         HStack(spacing: 12) {
                             Image(systemName: "person").foregroundColor(.white.opacity(0.7))
@@ -73,7 +73,7 @@ struct RegisterView: View {
                             .padding(.horizontal, 24)
                     }
                     
-                    // Кнопка Создать аккаунт
+                    
                     Button(action: {
                         hideKeyboard()
                         viewModel.register()
@@ -91,7 +91,7 @@ struct RegisterView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 5)
                     
-                    // Кнопка Вернуться к Входу
+                    
                     Button(action: { showRegistration = false }) {
                         VStack(spacing: 4) {
                             Text(L10n.t("auth.alreadyHaveAccount")).font(.system(size: 13)).foregroundColor(.gray)
@@ -103,9 +103,7 @@ struct RegisterView: View {
                 }
             }
         }
-        // Закрывать клаву интерактивно при скролле вниз
         .scrollDismissesKeyboard(.interactively)
-        // Скрывать клаву при тапе по фону
         .onTapGesture {
             hideKeyboard()
         }

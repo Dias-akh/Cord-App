@@ -11,7 +11,6 @@ struct LoginView: View {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 16) {
                     
-                    // Крупный объемный логотип
                     VStack(spacing: 8) {
                         Image("logo")
                             .resizable()
@@ -89,16 +88,15 @@ struct LoginView: View {
                 }
             }
         }
-        // Закрывать клавиатуру, если пользователь просто потянул экран (листает)
         .scrollDismissesKeyboard(.interactively)
-        // Закрывать клавиатуру при тапе на любое пустое место (решает баг с залипанием курсора)
+        
         .onTapGesture {
             hideKeyboard()
         }
     }
 }
 
-// Глобальный помощник для закрытия клавиатуры
+
 #if canImport(UIKit)
 extension View {
     func hideKeyboard() {
