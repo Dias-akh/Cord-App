@@ -233,12 +233,16 @@ struct MainMapView: View {
     @State private var conquestMessage = ""
     @State private var isShowingConquestAlert = false
     @State private var topOverlayMaxY: CGFloat = 0
-    @State private var bottomOverlayMinY: CGFloat = .infinity
+    @State private var bottomOverlaytrailOverlayViewMinY: CGFloat = .infinity
     @State private var mapAreaSize: CGSize = .zero
     @State private var isTrailInProgress: Bool = false
     @State private var isShowingTimingsSheet: Bool = false
     @State private var focusedTimingPointID: String? = nil
     @Namespace private var mapScope
+    @State private var isTopPanelExpanded: Bool = true
+    
+    @State private var mapHeading: Double = 0
+    @State private var mapCenterCoordinate: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559)
     
     private struct TopOverlayMaxYKey: PreferenceKey {
         static var defaultValue: CGFloat = 0
@@ -654,12 +658,42 @@ struct MainMapView: View {
             }
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
-                cameraDistance = context.camera.distance
-                syncRenderedPeaks(newItems: displayedPeaks)
-            }
-        
-            .ignoresSafeArea()
-            
+                            cameraDistance = context.camera.distance
+                            mapHeading = context.camera.heading
+                            mapCenterCoordinate = context.camera.centerCoordinate
+                            syncRenderedPeaks(newItems: displayedPeaks)
+                        }
+            .overlay(alignment: .bottomTrailing) {
+                            VStack(spacing: 10) {
+                                if mapHeading != 0 {
+                                    Button(action: { resetMapHeading() }) {
+                                        Image(systemName: "location.north.line.fill")
+                                            .font(.system(size: 16, weight: .bold))
+                                            .foregroundColor(.white)
+                                            .rotationEffect(.degrees(-mapHeading))
+                                            .frame(width: 44, height: 44)
+                                            .background(Color.black.opacity(0.6))
+                                            .clipShape(Circle())
+                                    }
+                                    .transition(.opacity)
+                                }
+                                
+                                Button(action: { centerOnUserLocation() }) {
+                                    Image(systemName: "location.fill")
+                                        .font(.system(size: 16, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .frame(width: 44, height: 44)
+                                        .background(Color.black.opacity(0.6))
+                                        .clipShape(Circle())
+                                }
+                            }
+                            .padding(.trailing, 16)
+                            .padding(.bottom, 140)
+                            .opacity(selectedPeak == nil ? 1 : 0)
+                            .allowsHitTesting(selectedPeak == nil)
+                            .animation(.easeInOut(duration: 0.2), value: selectedPeak == nil)
+                            .animation(.easeInOut(duration: 0.2), value: mapHeading)
+                        }
     
             VStack(spacing: 0) {
                 if !isTrailInProgress {
@@ -690,6 +724,7 @@ struct MainMapView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
+            
             
         } // закрывает ZStack
         .onAppear {
@@ -787,30 +822,41 @@ struct MainMapView: View {
     // 4.1 КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(route.localizedName)
-                            .font(.subheadline.bold())
-                            .foregroundColor(.white)
-                            .lineLimit(1)
-                        Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.6))
-                    }
-                    
-                    Spacer()
-                    Button(action: {
-                        selectedTrail = nil
-                        selectedPeak = nil
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.white.opacity(0.5))
-                            .font(.body)
-                    }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(route.localizedName)
+                        .font(.subheadline.bold())
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text("\(route.localizedStartTitle) → \(route.localizedEndTitle)")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.6))
                 }
                 
-                
+                Spacer()
+                Button(action: {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isTopPanelExpanded.toggle()
+                    }
+                }) {
+                    Image(systemName: isTopPanelExpanded ? "chevron.up" : "chevron.down")
+                        .foregroundColor(.white.opacity(0.6))
+                        .font(.caption.bold())
+                        .frame(width: 28, height: 28)
+                }
+                Button(action: {
+                    selectedTrail = nil
+                    selectedPeak = nil
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.white.opacity(0.5))
+                        .font(.body)
+                }
+            }
+            
+            
+            if isTopPanelExpanded {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(route.localizedDurationText)
@@ -835,23 +881,23 @@ struct MainMapView: View {
                             .cornerRadius(8)
                     }
                 }
-                                if !route.timingPoints.isEmpty {
-                                    Button(action: {
-                                        focusedTimingPointID = nil
-                                        isShowingTimingsSheet = true
-                                    }) {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "clock.fill")
-                                            Text("Посмотреть тайминги")
-                                        }
-                                        .font(.caption.bold())
-                                        .foregroundColor(.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .background(Color.white.opacity(0.12))
-                                        .cornerRadius(8)
-                                    }
-                                }
+                if !route.timingPoints.isEmpty {
+                    Button(action: {
+                        focusedTimingPointID = nil
+                        isShowingTimingsSheet = true
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "clock.fill")
+                            Text("Посмотреть тайминги")
+                        }
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Color.white.opacity(0.12))
+                        .cornerRadius(8)
+                    }
+                }
                 
                 if !route.routeDescription.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
@@ -879,6 +925,7 @@ struct MainMapView: View {
                     }
                 }
             }
+        }
             .padding(12)
             .background(Color.black.opacity(0.85))
             .cornerRadius(12)
@@ -1115,8 +1162,7 @@ struct MainMapView: View {
 
     
         @ViewBuilder
-        private var compassOverlayScoped: some View {
-            if selectedPeak == nil {
+    private var compassOverlayScoped: some View {
                 VStack {
                     Spacer()
                     HStack {
@@ -1130,7 +1176,35 @@ struct MainMapView: View {
                     .padding(.trailing, 16)
                     .padding(.bottom, 24)
                 }
-                .transition(.opacity)
+                .opacity(selectedPeak == nil ? 1 : 0)
+                .allowsHitTesting(selectedPeak == nil)
+                .animation(.easeInOut(duration: 0.2), value: selectedPeak == nil)
+            }
+    private func resetMapHeading() {
+            withAnimation(.easeInOut(duration: 0.3)) {
+                cameraPosition = .camera(
+                    MapCamera(centerCoordinate: mapCenterCoordinate, distance: cameraDistance, heading: 0, pitch: 0)
+                )
+            }
+        }
+        
+        private func centerOnUserLocation() {
+            conquestLocationManager.requestCurrentLocation { result in
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success(let location):
+                        withAnimation(.easeInOut(duration: 0.8)) {
+                            cameraPosition = .region(
+                                MKCoordinateRegion(
+                                    center: location.coordinate,
+                                    span: MKCoordinateSpan(latitudeDelta: 0.02, longitudeDelta: 0.02)
+                                )
+                            )
+                        }
+                    case .failure:
+                        break
+                    }
+                }
             }
         }
 
