@@ -56,6 +56,9 @@ class AuthViewModel: ObservableObject {
     var conqueredPeakNames: [String] {
         currentUserData?["conqueredPeaks"] as? [String] ?? []
     }
+    var favoritePeakNames: [String] {
+        currentUserData?["favoritePeaks"] as? [String] ?? []
+    }
     // ДОБАВЛЕНО: Возвращает количество оставленных/полученных отзывов
     var reviewsCount: Int {
         let reviews = currentUserData?["reviews"] as? [String] ?? []
@@ -221,8 +224,14 @@ class AuthViewModel: ObservableObject {
         if !peaks.contains(peakName) {
             peaks.append(peakName)
             data["conqueredPeaks"] = peaks
-            currentUserData = data
         }
+        var favorites = data["favoritePeaks"] as? [String] ?? []
+        if favorites.contains(peakName) {
+            favorites.removeAll { $0 == peakName }
+            data["favoritePeaks"] = favorites
+        }
+        
+        currentUserData = data
     }
     
     private func pendingPeakNames(for uid: String) -> [String] {
@@ -251,7 +260,8 @@ class AuthViewModel: ObservableObject {
         
         for peak in pendingPeaks {
             db.collection("users").document(peak.uid).updateData([
-                "conqueredPeaks": FieldValue.arrayUnion([peak.peakName])
+                "conqueredPeaks": FieldValue.arrayUnion([peak.peakName]),
+                "favoritePeaks": FieldValue.arrayRemove([peak.peakName])
             ]) { [weak self] error in
                 DispatchQueue.main.async {
                     if let error = error {
@@ -369,7 +379,8 @@ class AuthViewModel: ObservableObject {
                     "conqueredPeaks": [String](),
                     "friends": [String](),
                     "reviews": [String](),
-                    "achievements": [String]()
+                    "achievements": [String](),
+                    "favoritePeaks": [String]()
                 ]
                 
                 self.db.collection("users").document(userId).setData(userData) { error in
@@ -666,5 +677,50 @@ class AuthViewModel: ObservableObject {
             ? L10n.t("map.peakAdded")
             : L10n.t("map.peakSavedOffline")
         completion(true, message)
+    }
+    
+    func toggleFavorite(_ peakName: String, completion: @escaping (Bool, String) -> Void) {
+        guard let currentUID = Auth.auth().currentUser?.uid else {
+            completion(false, L10n.t("auth.authError"))
+            return
+        }
+        
+        let cleanedPeakName = peakName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedPeakName.isEmpty else {
+            completion(false, L10n.t("map.emptyPeakName"))
+            return
+        }
+        
+        // Уже покорённые пики нельзя добавить в избранное
+        if conqueredPeakNames.contains(cleanedPeakName) {
+            completion(false, L10n.t("map.peakAlreadyAdded"))
+            return
+        }
+        
+        let isCurrentlyFavorite = favoritePeakNames.contains(cleanedPeakName)
+        let update: [String: Any] = [
+            "favoritePeaks": isCurrentlyFavorite
+                ? FieldValue.arrayRemove([cleanedPeakName])
+                : FieldValue.arrayUnion([cleanedPeakName])
+        ]
+        
+        // Оптимистично обновляем локально сразу, чтобы UI не ждал сеть
+        var data = currentUserData ?? [:]
+        var favorites = data["favoritePeaks"] as? [String] ?? []
+        if isCurrentlyFavorite {
+            favorites.removeAll { $0 == cleanedPeakName }
+        } else {
+            favorites.append(cleanedPeakName)
+        }
+        data["favoritePeaks"] = favorites
+        currentUserData = data
+        
+        db.collection("users").document(currentUID).updateData(update) { error in
+            if let error = error {
+                print("Не удалось обновить избранное: \(error.localizedDescription)")
+            }
+        }
+        
+        completion(true, isCurrentlyFavorite ? L10n.t("map.removedFromFavorites") : L10n.t("map.addedToFavorites"))
     }
 }

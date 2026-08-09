@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ProfileView: View {
-    // Подключаем модель для получения живых данных
     @EnvironmentObject var viewModel: AuthViewModel
     @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     
@@ -14,15 +13,13 @@ struct ProfileView: View {
     @State private var showPeaksScreen = false
     @State private var showReviewsScreen = false
     @State private var showAchievementsScreen = false
+    @State private var showFavoritesScreen = false
     
     var body: some View {
         ZStack {
-            // ФОН
             Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
             
             VStack(spacing: 0) {
-
-                // 1. ВЕРХНЯЯ ПАНЕЛЬ И СЕТКА КАРТОЧЕК
                 HStack {
                     Button(action: { showSettings = true }) {
                         Image(systemName: "gearshape.fill")
@@ -55,7 +52,7 @@ struct ProfileView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 25) {
                         
-                        // 2. АВАТАР И ИМЯ
+                        // АВАТАР И ИМЯ
                         VStack(spacing: 15) {
                             Circle()
                                 .fill(Color.white.opacity(0.1))
@@ -72,13 +69,11 @@ struct ProfileView: View {
                         }
                         .padding(.top, 10)
                         
-                        // Извлекаем массивы
                         let peaksArray = viewModel.currentUserData?["conqueredPeaks"] as? [String] ?? []
                         let reviewsArray = viewModel.currentUserData?["reviews"] as? [String] ?? []
                         let friendsArray = viewModel.currentUserData?["friends"] as? [String] ?? []
                         let achievementsArray = viewModel.currentUserData?["achievements"] as? [String] ?? []
-                        
-                        // 3. СЕТКА ПОКАЗАТЕЛЕЙ (2x2) с использованием ProfileStatCard
+                        let favoritesArray = viewModel.currentUserData?["favoritePeaks"] as? [String] ?? []
                         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 15) {
                             
                             Button(action: { showPeaksScreen = true }) {
@@ -98,6 +93,10 @@ struct ProfileView: View {
                             
                             Button(action: { showAchievementsScreen = true }) {
                                 ProfileStatCard(icon: "medal.fill", title: L10n.t("profile.achievements"), value: "\(achievementsArray.count) / 150")
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            Button(action: { showFavoritesScreen = true }) {
+                                ProfileStatCard(icon: "star.fill", title: L10n.t("profile.wishlist"), value: "\(favoritesArray.count)")
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
@@ -202,6 +201,10 @@ struct ProfileView: View {
             AchievementsView()
                 .environmentObject(viewModel)
         }
+        .sheet(isPresented: $showFavoritesScreen) {
+            FavoritesView()
+                .environmentObject(viewModel)
+        }
     }
 }
 
@@ -223,7 +226,7 @@ struct ChartDot: View {
 
 // MARK: - ЭКРАНЫ С КНОПКОЙ НАЗАД СВЕРХУ СЛЕВА
 
-/// Экран "Мои вершины"
+/// Экран "Мои открытия"
 struct PeaksView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @Environment(\.dismiss) private var dismiss
@@ -293,6 +296,103 @@ struct PeaksView: View {
                                     
                                     Image(systemName: "checkmark.seal.fill")
                                         .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
+                                }
+                                .padding(14)
+                                .background(Color.white.opacity(0.04))
+                                .cornerRadius(16)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 16)
+                                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                                )
+                            }
+                        }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 24)
+                        .padding(.bottom, 40)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Экран "Список желаний"
+struct FavoritesView: View {
+    @EnvironmentObject var viewModel: AuthViewModel
+    @Environment(\.dismiss) private var dismiss
+    
+    var body: some View {
+        ZStack {
+            Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
+            
+            VStack(spacing: 0) {
+                HStack {
+                                    Button(action: { dismiss() }) {
+                                        Image(systemName: "chevron.left")
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundColor(.white)
+                                            .frame(width: 38, height: 38)
+                                            .background(Color.white.opacity(0.08))
+                                            .clipShape(Circle())
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    Text(L10n.t("profile.wishlist"))
+                                        .font(.system(size: 18, weight: .bold))
+                                        .foregroundColor(.white)
+                                    
+                                    Spacer()
+                                    Color.clear
+                                        .frame(width: 38, height: 38)
+                                }
+                                .padding(.horizontal, 20)
+                                .padding(.top, 20)
+                
+                let favoritePeaks = viewModel.favoritePeakNames
+                
+                if favoritePeaks.isEmpty {
+                    Spacer()
+                    VStack(spacing: 14) {
+                        Image(systemName: "star.fill")
+                            .font(.system(size: 46))
+                            .foregroundColor(Color(red: 1.0, green: 0.8, blue: 0.2))
+                        Text(L10n.t("profile.noWishlist"))
+                            .font(.headline)
+                            .foregroundColor(.white)
+                        Text(L10n.t("profile.noWishlistMessage"))
+                            .font(.subheadline)
+                            .multilineTextAlignment(.center)
+                            .foregroundColor(.white.opacity(0.55))
+                            .padding(.horizontal, 32)
+                    }
+                    Spacer()
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 12) {
+                            ForEach(favoritePeaks, id: \.self) { peakName in
+                                HStack(spacing: 12) {
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 10)
+                                            .fill(Color(red: 1.0, green: 0.8, blue: 0.2).opacity(0.16))
+                                            .frame(width: 42, height: 42)
+                                        Image(systemName: "star.fill")
+                                            .font(.system(size: 18))
+                                            .foregroundColor(Color(red: 1.0, green: 0.8, blue: 0.2))
+                                    }
+                                    
+                                    Text(peakName.localizedPlaceName)
+                                        .font(.system(size: 16, weight: .semibold))
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .lineLimit(2)
+                                    
+                                    Button(action: {
+                                        viewModel.toggleFavorite(peakName) { _, _ in }
+                                    }) {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .foregroundColor(.white.opacity(0.4))
+                                    }
                                 }
                                 .padding(14)
                                 .background(Color.white.opacity(0.04))

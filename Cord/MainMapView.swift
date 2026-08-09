@@ -800,14 +800,22 @@ struct MainMapView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(filteredPeaks) { peak in
-                    Button(action: {
-                        selectAndMoveToPeak(peak)
-                    }) {
-                        Text(peak.localizedName)
-                            .font(.subheadline)
-                            .foregroundColor(.white)
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 0) {
+                        Button(action: {
+                            selectAndMoveToPeak(peak)
+                        }) {
+                            Text(peak.localizedName)
+                                .font(.subheadline)
+                                .foregroundColor(.white)
+                                .padding(14)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        
+                        // НОВОЕ: кнопка избранного в результатах поиска
+                        FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(peak.name)) {
+                            viewModel.toggleFavorite(peak.name) { _, _ in }
+                        }
+                        .padding(.trailing, 14)
                     }
                     Divider().background(Color.white.opacity(0.2))
                 }
@@ -868,11 +876,16 @@ struct MainMapView: View {
                     }
                     
                     Spacer()
-                    
-                    Button(action: {
-                        isShowingSafetyConfirmation = true
-                    }) {
-                        Text(L10n.t("map.start"))
+                                        
+                            FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(route.targetPeakName)) {
+                                viewModel.toggleFavorite(route.targetPeakName) { _, _ in }
+                                        }
+                                        .padding(.trailing, 4)
+                                        
+                                        Button(action: {
+                                            isShowingSafetyConfirmation = true
+                                        }) {
+                                            Text(L10n.t("map.start"))
                             .font(.caption.bold())
                             .foregroundColor(.black)
                             .padding(.horizontal, 16)
@@ -990,12 +1003,18 @@ struct MainMapView: View {
                     }
                     
                     Spacer()
-                    
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            isWeatherExpanded.toggle()
+                        if selectedTrail == nil {
+                            FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(peak.name)) {
+                                viewModel.toggleFavorite(peak.name) { _, _ in }
+                            }
+                            .padding(.trailing, 4)
                         }
-                    }) {
+                        
+                        Button(action: {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                isWeatherExpanded.toggle()
+                            }
+                        }) {
                         Image(systemName: isWeatherExpanded ? "chevron.up" : "chevron.down")
                             .foregroundColor(.white.opacity(0.6))
                             .font(.caption.bold())
@@ -1413,6 +1432,20 @@ enum CalloutLeaderDirection {
    
    
 }
+
+struct FavoriteButton: View {
+    let isFavorite: Bool
+    let action: () -> Void
+    
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: isFavorite ? "star.fill" : "star")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(isFavorite ? Color(red: 1.0, green: 0.8, blue: 0.2) : .white.opacity(0.6))
+        }
+    }
+}
+
 struct PeakMapAnnotation: View {
     let item: PeakDisplayItem
     let currentDistance: Double
