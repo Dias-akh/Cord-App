@@ -283,6 +283,15 @@ struct MainMapView: View {
         Peak(name: "Пик Кумбель 3180 м", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732),imageName: "peak_logo"),
         Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642),imageName: "peak_logo"),
         Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231),imageName: "elite_peak"),
+        
+        Peak(name: "Пик Приборная 3330 м", coordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909), imageName: "peak_logo"),
+        Peak(name: "Пик Медик 3492 м", coordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509), imageName: "peak_logo"),
+        Peak(name: "Пик Мынжылкы 3570 м", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), imageName: "peak_logo"),
+        Peak(name: "Пик Молодежный 4147 м", coordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359), imageName: "elite_peak"),
+        Peak(name: "Пик 50 лет ВЛКСМ 4020 м", coordinate: CLLocationCoordinate2D(latitude: 43.054019, longitude: 77.050033), imageName: "elite_peak"),
+        
+        
+        
         Peak(name: "Пик Марьяшева 4000 м", coordinate: CLLocationCoordinate2D(latitude: 43.026173, longitude: 76.874771),imageName: "elite_peak"),
         Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664),imageName: "elite_peak"),
         Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732),imageName: "elite_peak"),
@@ -311,22 +320,18 @@ struct MainMapView: View {
         Peak(name: "Водопад Медвежий 1520 м", coordinate: CLLocationCoordinate2D(latitude: 43.281239, longitude: 77.715315),imageName: "wata"),
         Peak(name: "Водопады Горельник", coordinate: CLLocationCoordinate2D(latitude: 43.120472, longitude: 77.053868),imageName: "wata"),
         Peak(name: "Водопад Хоббитов", coordinate: CLLocationCoordinate2D(latitude: 43.076451, longitude: 76.983309),imageName: "wata"),
-        
-        // ТУР ЗОНА 2
         Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
     ]
     
     
-    // СПИСОК МАРШРУТОВ
+    
 
     private let trails: [Trail] = TrailsData.all
-    // Ищет маршрут, привязанный к конкретному пику (по имени)
+
     private func trail(for peak: Peak) -> Trail? {
         trails.first { $0.targetPeakName == peak.name }
     }
     
-    // Строит регион карты так, чтобы в кадр поместились все точки маршрута
-    // Строит регион карты так, чтобы в кадр поместились все точки маршрута
         private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
             guard let first = coordinates.first else {
                 return MKCoordinateRegion(

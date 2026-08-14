@@ -111,7 +111,7 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.113268, longitude: 77.110987),
             gpxFileName: "МАК",
             distanceKm: 13,
-            durationText: "Путь от 8 часов (В среднем темпе)"
+            durationText: "Путь от 8 часов (В сред. темпе)"
         ),Trail(
             name: "Пик Титова",
             targetPeakName: "Пик Титова 3871 м",
@@ -121,8 +121,117 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.074808, longitude: 77.04854),
             gpxFileName: "пик_титова",
             distanceKm: 11,
-            durationText: "Подъем 6-8 часов (В среднем темпе)"
-        ),Trail(
+            durationText: "Подъем 6-8 часов (В сред. темпе)"
+        ),
+        
+        Trail(
+            name: "Пик Молодежный",
+            targetPeakName: "Пик Молодежный 4147 м",
+            startTitle: "Эдельвейс",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.084075, longitude: 76.973172),
+            endTitle: "Пик Молодежный",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359),
+            gpxFileName: "50лет_молодежный_10.8",
+            distanceKm: 10.8,
+            durationText: "Подъем до 13 часов (В сред. темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Эдельвейс", coordinate: CLLocationCoordinate2D(latitude: 43.084075, longitude: 76.973172), timingText: "23:00 - 02:00"),
+                TrailTimingPoint(id: "2", title: "Альпийская Роза", coordinate: CLLocationCoordinate2D(latitude: 43.074322, longitude: 76.988517), timingText: "00:30 - 03:30"),
+                TrailTimingPoint(id: "3", title: "Перевал Шукур", coordinate: CLLocationCoordinate2D(latitude: 43.066967, longitude: 77.017905), timingText: "03:00 - 5:40"),
+                TrailTimingPoint(id: "4", title: "пик 50 лет ВЛКСМ", coordinate: CLLocationCoordinate2D(latitude: 43.054019, longitude: 77.050033), timingText: "11:30 - 13:30"),
+                TrailTimingPoint(id: "5", title: "пик Молодежный", coordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359), timingText: "12:10 - 14:20")
+            ]
+        ),
+        Trail(
+            name: "Пик Приборная",
+            targetPeakName: "Пик Приборная 3330 м",
+            startTitle: "Конец асфальта",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764),
+            endTitle: "Пик Приборная",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909),
+            gpxFileName: "приборная+медик+мынжылкы_13.3",
+            distanceKm: 13.4,
+            durationText: "Подъем от 3 до 5 часов (В сред. темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Конец асфальта", coordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764), timingText: "07:30 - 08:30"),
+                TrailTimingPoint(id: "2", title: "Пик Приборная", coordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909), timingText: "10:00 - 11:30"),
+                TrailTimingPoint(id: "3", title: "Пик Медик", coordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509), timingText: "10:30 - 12:00"),
+                TrailTimingPoint(id: "4", title: "Пик Мынжылкы", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), timingText: "11:00 - 12:30")
+            ]
+        ),
+
+        Trail(
+            name: "Пик Медик",
+            targetPeakName: "Пик Медик 3492 м",
+            startTitle: "Конец асфальта",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764),
+            endTitle: "Пик Медик",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509),
+            gpxFileName: "приборная+медик+мынжылкы_13.3",
+            distanceKm: 13.4,
+            durationText: "Подъем от 3.5 до 5.5 часов (В сред. темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Конец асфальта", coordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764), timingText: "07:30 - 08:30"),
+                TrailTimingPoint(id: "2", title: "Пик Приборная", coordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909), timingText: "10:00 - 11:30"),
+                TrailTimingPoint(id: "3", title: "Пик Медик", coordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509), timingText: "10:30 - 12:00"),
+                TrailTimingPoint(id: "4", title: "Пик Мынжылкы", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), timingText: "11:00 - 12:30")
+            ]
+        ),
+
+        Trail(
+            name: "Пик Мынжылкы",
+            targetPeakName: "Пик Мынжылкы 3570 м",
+            startTitle: "Конец асфальта",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764),
+            endTitle: "Пик Мынжылкы",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233),
+            gpxFileName: "приборная+медик+мынжылкы_13.3",
+            distanceKm: 13.4,
+            durationText: "Подъем от 4 до 6 часов (В сред. темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Конец асфальта", coordinate: CLLocationCoordinate2D(latitude: 43.116277, longitude: 77.076764), timingText: "07:30 - 08:30"),
+                TrailTimingPoint(id: "2", title: "Пик Приборная", coordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909), timingText: "10:00 - 11:30"),
+                TrailTimingPoint(id: "3", title: "Пик Медик", coordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509), timingText: "10:30 - 12:00"),
+                TrailTimingPoint(id: "4", title: "Пик Мынжылкы", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), timingText: "11:00 - 12:30")
+            ]
+        ),
+        Trail(
+            name: "Пик 50 лет ВЛКСМ",
+            targetPeakName: "Пик 50 лет ВЛКСМ 4020 м",
+            startTitle: "Эдельвейс",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.084075, longitude: 76.973172),
+            endTitle: "Пик Молодежный",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359),
+            gpxFileName: "50лет_молодежный_10.8",
+            distanceKm: 10.8,
+            durationText: "Подъем до 13 часов (В сред. темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Эдельвейс", coordinate: CLLocationCoordinate2D(latitude: 43.084075, longitude: 76.973172), timingText: "23:00 - 02:00"),
+                TrailTimingPoint(id: "2", title: "Альпийская Роза", coordinate: CLLocationCoordinate2D(latitude: 43.074322, longitude: 76.988517), timingText: "00:30 - 03:30"),
+                TrailTimingPoint(id: "3", title: "Перевал Шукур", coordinate: CLLocationCoordinate2D(latitude: 43.066967, longitude: 77.017905), timingText: "03:00 - 5:40"),
+                TrailTimingPoint(id: "4", title: "пик 50 лет ВЛКСМ", coordinate: CLLocationCoordinate2D(latitude: 43.054019, longitude: 77.050033), timingText: "11:30 - 13:30"),
+                TrailTimingPoint(id: "5", title: "пик Молодежный", coordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359), timingText: "12:10 - 14:20")
+            ]
+        ),
+        Trail(
+            name: "Пик Кумбель",
+            targetPeakName: "Пик Кумбель 3180 м",
+            startTitle: "Ак Булак",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.162539, longitude: 77.041028),
+            endTitle: "Пик Кумбель",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732),
+            gpxFileName: "кумбель_9",
+            distanceKm: 9.0,
+            durationText: "Путь от 6 до 8 часов (В среднем темпе)",
+            timingPoints: [
+                TrailTimingPoint(id: "1", title: "Ак Булак", coordinate: CLLocationCoordinate2D(latitude: 43.162539, longitude: 77.041028), timingText: "06:00 - 08:00"),
+                TrailTimingPoint(id: "3", title: "Водопад Батарейка", coordinate: CLLocationCoordinate2D(latitude: 43.140244, longitude: 77.008587), timingText: "08:40 - 10:10"),
+                TrailTimingPoint(id: "4", title: "Три Брата", coordinate: CLLocationCoordinate2D(latitude: 43.127823, longitude: 77.013216), timingText: "10:15 - 11:50"),
+                TrailTimingPoint(id: "5", title: "Пик Кумбель", coordinate: CLLocationCoordinate2D(latitude: 43.120154, longitude: 77.030732), timingText: "12:15 - 14:00")
+            ]
+        ),
+        
+        Trail(
             name: "Алма-Арасан - Пик Карнизный",
             targetPeakName: "Пик Карнизный 4075 м",
             startTitle: "Алма-Арасан",
