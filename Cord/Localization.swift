@@ -321,7 +321,7 @@ extension Trail {
     var localizedName: String { L10n.place(name) }
     var localizedStartTitle: String { L10n.place(startTitle) }
     var localizedEndTitle: String { L10n.place(endTitle) }
-    var localizedDurationText: String { L10n.duration(durationText) }
+    var localizedDurationText: String { L10n.duration(timeBadge) }
 }
 
 extension Peak {

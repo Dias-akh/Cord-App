@@ -10,14 +10,8 @@ struct StoreView: View {
     @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     @State private var selectedTab: ItemType = .tour
     @State private var searchText = ""
-    
-    // Состояние для хранения выбранного товара (для модального окна)
     @State private var selectedItem: MarketplaceItem? = nil
-    
-    // Для плавной анимации перетекания табов
     @Namespace private var activeTabNamespace
-    
-    // Фильтрация из Firebase по категории и по поисковому запросу
     var filteredItems: [MarketplaceItem] {
         viewModel.marketplaceItems.filter { item in
             let matchesCategory = item.category == (selectedTab == .tour ? "tour" : "gear")
@@ -69,8 +63,6 @@ struct StoreView: View {
                 .clipShape(Capsule())
                 .padding(.horizontal, 20)
                 .padding(.top, 25)
-                
-                // ПОИСК (Liquid Glass)
                 HStack {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.white.opacity(0.4))
@@ -96,10 +88,10 @@ struct StoreView: View {
                     VStack(spacing: 16) {
                         ForEach(filteredItems) { item in
                             MarketCard(item: item)
-                                .contentShape(Rectangle()) // Делает всю область карточки кликабельной
+                                .contentShape(Rectangle())
                                 .onTapGesture {
                                     hideKeyboard()
-                                    selectedItem = item // Открывает модальное окно
+                                    selectedItem = item
                                 }
                         }
                     }
@@ -117,7 +109,6 @@ struct StoreView: View {
         .onTapGesture {
             hideKeyboard()
         }
-        // МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ
         .sheet(item: $selectedItem) { item in
             MarketplaceDetailSheet(item: item)
         }
@@ -128,7 +119,7 @@ struct StoreView: View {
     }
 }
 
-// Кнопка переключателя
+
 struct TabButton: View {
     let title: String
     let active: Bool
@@ -153,13 +144,13 @@ struct TabButton: View {
     }
 }
 
-// Карточка товара
+//товар
 struct MarketCard: View {
     let item: MarketplaceItem
     
     var body: some View {
         HStack(spacing: 16) {
-            // Иконка / Изображение
+            
             ZStack {
                 RoundedRectangle(cornerRadius: 15)
                     .fill(Color.black.opacity(0.5))
@@ -169,7 +160,7 @@ struct MarketCard: View {
                             .stroke(Color(red: 0.2, green: 0.8, blue: 0.5).opacity(0.3), lineWidth: 1)
                     )
                 
-                // Проверка: если URL начинается с http — грузим AsyncImage, иначе системную иконку
+                
                 if item.imageURL.hasPrefix("http") {
                     AsyncImage(url: URL(string: item.imageURL)) { image in
                         image

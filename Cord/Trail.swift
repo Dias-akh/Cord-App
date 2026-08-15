@@ -17,25 +17,26 @@ struct Trail: Identifiable {
 
     let name: String
     let targetPeakName: String
-
+    let difficulty: String
     let startTitle: String
     let startCoordinate: CLLocationCoordinate2D
     let endTitle: String
     let endCoordinate: CLLocationCoordinate2D
     let gpxFileName: String?
+    let timeBadge: String
 
     let coordinates: [CLLocationCoordinate2D]
 
     let distanceKm: Double
-    let durationText: String
+    
 
     let routeDescription: String
     let timingPoints: [TrailTimingPoint]
-    
 
     init(
         name: String,
         targetPeakName: String,
+        difficulty: String = "Не указана",
         startTitle: String,
         startCoordinate: CLLocationCoordinate2D,
         endTitle: String,
@@ -43,12 +44,13 @@ struct Trail: Identifiable {
         gpxFileName: String? = nil,
         coordinates: [CLLocationCoordinate2D] = [],
         distanceKm: Double,
-        durationText: String,
+        timeBadge: String = "",
         routeDescription: String = "",
         timingPoints: [TrailTimingPoint] = []
     ) {
         self.name = name
         self.targetPeakName = targetPeakName
+        self.difficulty = difficulty
         self.startTitle = startTitle
         self.startCoordinate = startCoordinate
         self.endTitle = endTitle
@@ -56,9 +58,9 @@ struct Trail: Identifiable {
         self.gpxFileName = gpxFileName
         self.coordinates = coordinates
         self.distanceKm = distanceKm
-        self.durationText = durationText
         self.routeDescription = routeDescription
         self.timingPoints = timingPoints
+        self.timeBadge = timeBadge
     }
 
     var lineCoordinates: [CLLocationCoordinate2D] {
@@ -71,3 +73,9 @@ struct Trail: Identifiable {
         return coordinates.isEmpty ? [startCoordinate, endCoordinate] : coordinates
     }
 }
+extension Trail {
+    var timeBadgeDisplay: String {
+        timeBadge.isEmpty ? String(format: "%.1f км", distanceKm) : timeBadge
+    }
+}
+

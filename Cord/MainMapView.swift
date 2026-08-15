@@ -59,7 +59,7 @@ struct DailyForecast: Identifiable {
     let icon: String
 }
 
-// 2. ВЬЮ МОДЕЛЬ ДЛЯ ПОГОДЫ
+// ВЬЮ МОДЕЛЬ ДЛЯ ПОГОДЫ
 
 @MainActor
 class WeatherManager: ObservableObject {
@@ -225,7 +225,8 @@ struct MainMapView: View {
     @StateObject private var weatherManager = WeatherManager()
     @StateObject private var conquestLocationManager = PeakConquestLocationManager()
     @State private var selectedPeak: Peak? = nil
-    @State private var selectedTrail: Trail? = nil
+    @State private var trailChoicesForPeak: [Trail] = []
+    @State private var isShowingTrailChoiceSheet: Bool = false
     @State private var isTrailDescriptionExpanded: Bool = false
     @State private var isWeatherExpanded: Bool = true
     @State private var renderedPeakItems: [PeakDisplayItem] = []
@@ -240,6 +241,7 @@ struct MainMapView: View {
     @State private var focusedTimingPointID: String? = nil
     @Namespace private var mapScope
     @State private var isTopPanelExpanded: Bool = true
+    @State private var selectedTrail: Trail? = nil
     
     @State private var mapHeading: Double = 0
     @State private var mapCenterCoordinate: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559)
@@ -328,8 +330,14 @@ struct MainMapView: View {
 
     private let trails: [Trail] = TrailsData.all
 
-    private func trail(for peak: Peak) -> Trail? {
-        trails.first { $0.targetPeakName == peak.name }
+    private func trails(for peak: Peak) -> [Trail] {
+        trails.filter { $0.targetPeakName == peak.name }
+    }
+    private var displayedTrailChoices: [Trail] {
+        if isTrailInProgress, let selectedTrail {
+            return [selectedTrail]
+        }
+        return trailChoicesForPeak
     }
     
         private func regionFitting(_ coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion {
@@ -350,16 +358,11 @@ struct MainMapView: View {
             
             let latDelta = maxLat - minLat
             let lonDelta = maxLon - minLon
-            
-            // Значительно увеличиваем отступ по вертикали (x2.6), чтобы учесть верхний и нижний UI
-            // По горизонтали отступ меньше (x1.6), так как по бокам элементов нет
             let span = MKCoordinateSpan(
                 latitudeDelta: max(latDelta * 2.6, 0.02),
                 longitudeDelta: max(lonDelta * 1.6, 0.02)
             )
             
-            // Смещаем центр немного вниз (вычитая процент от высоты),
-            // чтобы компенсировать верхнюю плашку с поиском
             let center = CLLocationCoordinate2D(
                 latitude: (minLat + maxLat) / 2 - (latDelta * 0.3),
                 longitude: (minLon + maxLon) / 2
@@ -376,19 +379,8 @@ struct MainMapView: View {
         }
     }
     
-    
-    // ЛОГИКА ПРОРЕЖИВАНИЯ ПИКОВ ПРИ ОТДАЛЕНИИ
-    
-    
-    // Расстояние камеры, начиная с которого показываем АБСОЛЮТНО все пики
-    // при приближении ближе этого порога сливаний уже не будет
     private let showAllPeaksDistance: Double = 20000
-    
-    // Расстояние, дальше которого показываем только самые важные (major) пики.
     private let maxCollisionGrowthDistance: Double = 90000
-    
-    // Пики, которые сейчас должны быть отрисованы на карте,
-    // с учётом текущего расстояния камеры.
     private var visiblePeaks: [PeakDisplayItem] {
         if cameraDistance <= showAllPeaksDistance {
             return peaks.map { PeakDisplayItem(peak: $0) }
@@ -430,16 +422,8 @@ struct MainMapView: View {
 
         return visibleItems
     }
-    
-    // ФИЛЬТРАЦИЯ ПИКОВ "ПО ПУТИ" МАРШРУТА
-   
-    
-    // Порог "рядом с маршрутом" в метрах — пики дальше этого расстояния
-    // от линии тропы скрываются, когда маршрут выбран.
+
     private let nearTrailDistanceMeters: Double = 600
-    
-    // Пики, которые нужно показать, когда выбран маршрут: только те, что лежат
-    // в пределах nearTrailDistanceMeters от линии тропы (плюс сам целевой пик).
     private func peaksNearTrail(_ route: Trail) -> [Peak] {
         let line = route.lineCoordinates
         guard line.count >= 2 else {
@@ -447,7 +431,7 @@ struct MainMapView: View {
         }
         
         return peaks.filter { peak in
-            if peak.name == route.targetPeakName { return true } // целевой пик — всегда виден
+            if peak.name == route.targetPeakName { return true }
             
             var minDistance = Double.greatestFiniteMagnitude
             for i in 0..<(line.count - 1) {
@@ -459,9 +443,6 @@ struct MainMapView: View {
     }
     
     
-    // Определяет, в какую сторону должна "смотреть" выноска тайминга,
-        // чтобы не перекрывать маршрут: смотрим, куда идёт тропа рядом
-        // с этой точкой, и уводим подпись в противоположную сторону.
         private func leaderDirection(for point: TrailTimingPoint, in route: Trail) -> CalloutLeaderDirection {
             let line = route.lineCoordinates
             guard line.count >= 2 else { return .right }
@@ -479,14 +460,9 @@ struct MainMapView: View {
             let start = line[closestIndex]
             let end = line[closestIndex + 1]
             let dLon = end.longitude - start.longitude
-
-            // Тропа идёт на восток (вправо на карте) → уводим подпись влево, и наоборот
             return dLon >= 0 ? .left : .right
         }
     
-    
-    // Расстояние от точки до отрезка в метрах (плоская проекция градусов в метры,
-    // этого достаточно для масштаба одного города/ущелья)
     private func distanceFromPoint(
         _ point: CLLocationCoordinate2D,
         toSegmentStart start: CLLocationCoordinate2D,
@@ -524,8 +500,13 @@ struct MainMapView: View {
         return (ddx * ddx + ddy * ddy).squareRoot()
     }
     
-    // Итоговый список пиков для отрисовки: обычная логика прореживания,
-    // либо (если выбран маршрут) — только пики рядом с тропой
+    private func midpointCoordinate(of coordinates: [CLLocationCoordinate2D]) -> CLLocationCoordinate2D {
+        guard !coordinates.isEmpty else {
+            return CLLocationCoordinate2D(latitude: 0, longitude: 0)
+        }
+        return coordinates[coordinates.count / 2]
+    }
+    
     private var displayedPeaks: [PeakDisplayItem] {
         if let route = selectedTrail {
             return peaksNearTrail(route).map { PeakDisplayItem(peak: $0) }
@@ -535,14 +516,11 @@ struct MainMapView: View {
     private func syncRenderedPeaks(newItems: [PeakDisplayItem]) {
         let newIDs = Set(newItems.map(\.peak.id))
         let existingIDs = Set(renderedPeakItems.map(\.peak.id))
-
-        // Новые пики добавляем сразу — они появятся с opacity 0 и сами зафейдятся внутри
         let itemsToAdd = newItems.filter { !existingIDs.contains($0.peak.id) }
         if !itemsToAdd.isEmpty {
             renderedPeakItems.append(contentsOf: itemsToAdd)
         }
 
-        // Обновляем счётчик скрытых соседей у тех, кто остаётся на экране
         for newItem in newItems {
             if let idx = renderedPeakItems.firstIndex(where: { $0.peak.id == newItem.peak.id }),
                renderedPeakItems[idx].hiddenCount != newItem.hiddenCount {
@@ -550,14 +528,12 @@ struct MainMapView: View {
             }
         }
 
-        // Триггерим анимацию прозрачности
         if visiblePeakIDs != newIDs {
             withAnimation(.easeOut(duration: 0.25)) {
                 visiblePeakIDs = newIDs
             }
         }
 
-        // Тех, кто пропал из данных, не удаляем сразу — даём время отыграть fade-out
         let idsToRemove = existingIDs.subtracting(newIDs)
         if !idsToRemove.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -592,55 +568,64 @@ struct MainMapView: View {
             // Карта
             Map(position: $cameraPosition, scope: mapScope) {
               
-                if let route = selectedTrail {
+                ForEach(displayedTrailChoices) { route in
+                    let isActive = route.id == selectedTrail?.id
                     
-                   
                     MapPolyline(coordinates: route.lineCoordinates)
                         .stroke(
                             Color.white,
                             style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round)
                         )
                     
-                    
                     MapPolyline(coordinates: route.lineCoordinates)
                         .stroke(
-                            Color(red: 0.99, green: 0.29, blue: 0.0), // Strava
+                            Color(red: 0.99, green: 0.29, blue: 0.0), // тот же Strava-цвет, у всех линий
                             style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
                         )
                     
-                   
+                    if !isTrailInProgress {
+                        Annotation("", coordinate: midpointCoordinate(of: route.lineCoordinates)) {
+                            RouteTimeBadgeView(text: route.timeBadgeDisplay, isActive: isActive)
+                                .onTapGesture {
+                                    selectTrail(route)
+                                }
+                        }
+                        .annotationTitles(.hidden)
+                    }
+                }
+                if let route = selectedTrail {
                     Annotation(route.startTitle, coordinate: route.startCoordinate) {
                         ZStack {
                             Circle()
                                 .fill(Color.white)
                                 .frame(width: 34, height: 34)
                                 .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2)
-                            
+
                             Image(systemName: "flag.fill")
                                 .font(.system(size: 15, weight: .bold))
                                 .foregroundColor(Color(red: 0.99, green: 0.29, blue: 0.0))
                         }
                     }
                     .annotationTitles(.hidden)
-                    
-                    
+
                     ForEach(route.timingPoints) { point in
-                                            Annotation(point.title, coordinate: point.coordinate, anchor: .bottom) {
-                                                TimingPointAnnotationView(
-                                                    title: point.title,
-                                                    timeText: point.timingText,
-                                                    direction: leaderDirection(for: point, in: route),
-                                                    isFocused: focusedTimingPointID == point.id,
-                                                    currentDistance: cameraDistance
-                                                )
-                                                .onTapGesture {
-                                                    focusedTimingPointID = point.id
-                                                    isShowingTimingsSheet = true
-                                                }
-                                            }
-                                            .annotationTitles(.hidden)
-                                        }
+                        Annotation(point.title, coordinate: point.coordinate, anchor: .bottom) {
+                            TimingPointAnnotationView(
+                                title: point.title,
+                                timeText: point.timingText,
+                                direction: leaderDirection(for: point, in: route),
+                                isFocused: focusedTimingPointID == point.id,
+                                currentDistance: cameraDistance
+                            )
+                            .onTapGesture {
+                                focusedTimingPointID = point.id
+                                isShowingTimingsSheet = true
+                            }
+                        }
+                        .annotationTitles(.hidden)
+                    }
                 }
+                
                 
                 ForEach(renderedPeakItems) { item in
                     Annotation(item.peak.name, coordinate: item.peak.coordinate) {
@@ -709,9 +694,26 @@ struct MainMapView: View {
                     if let route = selectedTrail {
                         trailOverlayView(for: route)
                             .padding(.top, 12)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .id(route.id)
+                            .transition(
+                                .asymmetric(
+                                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                                    removal: .move(edge: .leading).combined(with: .opacity)
+                                )
+                            )
+                            .gesture(
+                                DragGesture(minimumDistance: 30)
+                                    .onEnded { value in
+                                        if value.translation.width < -40 {
+                                            goToTrail(offset: 1)
+                                        } else if value.translation.width > 40 {
+                                            goToTrail(offset: -1)
+                                        }
+                                    }
+                            )
                     }
                 }
+                
                 Spacer()
             }
             .padding(.horizontal)
@@ -743,6 +745,7 @@ struct MainMapView: View {
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
+        .animation(.easeInOut(duration: 0.3), value: isTrailInProgress)
         .sheet(isPresented: $isShowingSafetyConfirmation) {
             if let peak = selectedPeak, let route = selectedTrail {
                 TrailSafetyConfirmationView(peak: peak, route: route, onConfirm: {
@@ -754,6 +757,7 @@ struct MainMapView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+ 
         .alert(L10n.t("profile.myPeaks"), isPresented: $isShowingConquestAlert) {
             Button(L10n.t("common.ok"), role: .cancel) {}
         } message: {
@@ -816,7 +820,7 @@ struct MainMapView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         
-                        // НОВОЕ: кнопка избранного в результатах поиска
+                        //кнопка избранного поиск
                         FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(peak.name)) {
                             viewModel.toggleFavorite(peak.name) { _, _ in }
                         }
@@ -832,7 +836,7 @@ struct MainMapView: View {
         .padding(.top, 8)
     }
     
-    // 4.1 КАРТОЧКА МАРШРУТА
+    //КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -861,6 +865,7 @@ struct MainMapView: View {
                 Button(action: {
                     selectedTrail = nil
                     selectedPeak = nil
+                    trailChoicesForPeak = []
                 }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.white.opacity(0.5))
@@ -868,6 +873,16 @@ struct MainMapView: View {
                 }
             }
             
+            if trailChoicesForPeak.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(trailChoicesForPeak.indices, id: \.self) { idx in
+                        Circle()
+                            .fill(idx == currentTrailIndex ? Color.white : Color.white.opacity(0.3))
+                            .frame(width: 6, height: 6)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
             
             if isTopPanelExpanded {
                 HStack(alignment: .center, spacing: 12) {
@@ -1029,6 +1044,7 @@ struct MainMapView: View {
                     Button(action: {
                         selectedPeak = nil
                         selectedTrail = nil
+                        trailChoicesForPeak = []
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.white.opacity(0.5))
@@ -1237,11 +1253,14 @@ struct MainMapView: View {
         searchText = ""
         isShowingResults = false
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-        
+
         selectedPeak = peak
-        selectedTrail = trail(for: peak)
         weatherManager.fetchWeather(lat: peak.coordinate.latitude, lon: peak.coordinate.longitude)
-        
+
+        let matchingTrails = trails(for: peak)
+        trailChoicesForPeak = matchingTrails
+        selectedTrail = matchingTrails.first
+
         withAnimation(.easeInOut(duration: 1.5)) {
             if let route = selectedTrail {
                 cameraPosition = .region(regionFitting(route.lineCoordinates))
@@ -1253,6 +1272,34 @@ struct MainMapView: View {
                     )
                 )
             }
+        }
+    }
+
+    private func selectTrail(_ route: Trail) {
+        selectedTrail = route
+        withAnimation(.easeInOut(duration: 0.8)) {
+            cameraPosition = .region(regionFitting(route.lineCoordinates))
+        }
+    }
+    private var currentTrailIndex: Int {
+        guard let selectedTrail,
+              let idx = trailChoicesForPeak.firstIndex(where: { $0.id == selectedTrail.id }) else { return 0 }
+        return idx
+    }
+
+    private func goToTrail(offset: Int) {
+        guard !trailChoicesForPeak.isEmpty else { return }
+        let newIndex = currentTrailIndex + offset
+        guard trailChoicesForPeak.indices.contains(newIndex) else { return }
+        selectTrailAnimated(trailChoicesForPeak[newIndex])
+    }
+
+    private func selectTrailAnimated(_ route: Trail) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            selectedTrail = route
+        }
+        withAnimation(.easeInOut(duration: 0.8)) {
+            cameraPosition = .region(regionFitting(route.lineCoordinates))
         }
     }
 }
@@ -1482,6 +1529,21 @@ struct PeakMapAnnotation: View {
                 hasAppeared = true
             }
         }
+    }
+}
+struct RouteTimeBadgeView: View {
+    let text: String
+    let isActive: Bool
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(isActive ? .white : .black)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(isActive ? Color(red: 0.99, green: 0.29, blue: 0.0) : Color.white)
+            .clipShape(Capsule())
+            .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2)
     }
 }
 #Preview {
