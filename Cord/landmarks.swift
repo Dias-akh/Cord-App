@@ -2,8 +2,6 @@ import SwiftUI
 import MapKit
 import CoreLocation
 
-// MARK: Landmark Model
-
 struct Landmark: Identifiable {
     let id = UUID()
     let name: String
@@ -12,8 +10,8 @@ struct Landmark: Identifiable {
 }
 
 enum LandmarkKind {
-    case rink          // каток / стадион
-    case viewpoint      // смотровая
+    case rink
+    case viewpoint
     case generic
 
     var systemImage: String {
@@ -27,8 +25,8 @@ enum LandmarkKind {
     
     var accentColor: Color {
         switch self {
-        case .rink: return Color(red: 0.35, green: 0.65, blue: 0.95)   // голубой — лёд
-        case .viewpoint: return Color(red: 0.2, green: 0.8, blue: 0.5) // ваш зелёный акцент
+        case .rink: return Color(red: 0.35, green: 0.65, blue: 0.95)
+        case .viewpoint: return Color(red: 0.2, green: 0.8, blue: 0.5)
         case .generic: return .white
         }
     }
@@ -36,25 +34,27 @@ enum LandmarkKind {
 
 extension Landmark {
     var localizedName: String {
-        // Подключите к вашей L10n-системе так же, как Peak.localizedName
-        L10n.t("landmark.\(name)") ?? name
+        let key = "landmark.\(name)"
+        let translated = L10n.t(key)
+        return (translated == key || translated.isEmpty) ? name : translated
     }
 }
 
-// MARK: Landmarks Data
+
 
 enum LandmarksData {
     static let all: [Landmark] = [
         Landmark(
             name: "Медеу",
-            coordinate: CLLocationCoordinate2D(latitude: 43.164938, longitude: 77.084638),
+            coordinate: CLLocationCoordinate2D(latitude: 43.157447, longitude: 77.059042),
             kind: .rink
-        )
-        // добавляйте сюда новые точки — Кок-Тобе, Чимбулак-плато и т.д.
+        ),
+        Landmark(name: "Аюсай - 1", coordinate: CLLocationCoordinate2D(latitude: 43.096044, longitude: 76.943994), kind: .rink)
+        
     ]
 }
 
-// MARK: Cable Car Model
+// MARK: Cable Car
 
 struct CableCarStation: Identifiable {
     let id = UUID()
@@ -78,10 +78,10 @@ enum CableCarsData {
         CableCarLine(
             name: "Медеу — Шымбулак",
             stations: [
-                CableCarStation(name: "Медеу", coordinate: CLLocationCoordinate2D(latitude: 43.164938, longitude: 77.084638)),
-                CableCarStation(name: "Промежуточная", coordinate: CLLocationCoordinate2D(latitude: 43.1428, longitude: 77.1035)),
+                CableCarStation(name: "Медеу - Шымбулак", coordinate: CLLocationCoordinate2D(latitude: 43.162850, longitude: 77.051453)),
+                CableCarStation(name: "Шымбулак", coordinate: CLLocationCoordinate2D(latitude: 43.128100, longitude: 77.080661)),
                 CableCarStation(name: "Шымбулак - Комби-2", coordinate: CLLocationCoordinate2D(latitude: 43.127803, longitude: 77.081125)),
-                CableCarStation(name: "Промежуточная", coordinate: CLLocationCoordinate2D(latitude: 43.119142, longitude: 77.100011)),
+                CableCarStation(name: "Промежуточная", coordinate: CLLocationCoordinate2D(latitude: 43.119122, longitude: 77.099894)),
                 CableCarStation(name: "Комби-2", coordinate: CLLocationCoordinate2D(latitude: 43.113192, longitude: 77.110917))
                 
             ]
@@ -91,8 +91,6 @@ enum CableCarsData {
 
 // MARK: - Landmark Annotation View
 
-/// Читаемая подпись на любом фоне hybrid-карты: капсула с полупрозрачной
-/// заливкой + тонкая белая обводка, вместо нативного чёрного title MapKit.
 struct LandmarkAnnotationView: View {
     let landmark: Landmark
     let currentDistance: Double
@@ -157,20 +155,17 @@ struct CableCarStationView: View {
     }
 }
 
-// MARK: - Cable Car Line Overlay (для использования внутри Map { ... })
+// MARK: - Cable Car Line Overlay
 
-/// Отдельный @MapContentBuilder, чтобы не захламлять body в MainMapView.
-/// Использование: внутри Map { ... } вызовите CableCarMapContent(lines: CableCarsData.all)
 struct CableCarMapContent: MapContent {
     let lines: [CableCarLine]
 
     var body: some MapContent {
         ForEach(lines) { line in
-            // Толстая полупрозрачная белая "подложка" троса
             MapPolyline(coordinates: line.lineCoordinates)
                 .stroke(Color.white.opacity(0.5), style: StrokeStyle(lineWidth: 5, lineCap: .round))
 
-            // Серый пунктир поверх — читается как трос, а не как маршрут
+        
             MapPolyline(coordinates: line.lineCoordinates)
                 .stroke(
                     Color(red: 0.55, green: 0.55, blue: 0.6),
