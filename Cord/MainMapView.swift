@@ -644,6 +644,16 @@ struct MainMapView: View {
                     }
                     .annotationTitles(.hidden)
                 }
+
+                ForEach(LandmarksData.all) { landmark in
+                    Annotation(landmark.name, coordinate: landmark.coordinate) {
+                        LandmarkAnnotationView(landmark: landmark, currentDistance: cameraDistance)
+                    }
+                    .annotationTitles(.hidden)
+                }
+
+                CableCarMapContent(lines: CableCarsData.all)
+
                 UserAnnotation()
             }
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
