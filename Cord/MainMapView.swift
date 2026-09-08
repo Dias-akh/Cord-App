@@ -258,6 +258,8 @@ struct MainMapView: View {
     
     private let peaks = [
         Peak(name: "Гора Фурманова 3053м", coordinate: CLLocationCoordinate2D(latitude: 43.149454, longitude: 77.116492), imageName: "peak_logo"),
+        Peak(name: "Гора Туран 3970 м", coordinate: CLLocationCoordinate2D(latitude: 43.019708, longitude: 76.958905), imageName: "elite_peak"),
+        Peak(name: "Гора Турист 3954 м", coordinate: CLLocationCoordinate2D(latitude: 43.028767, longitude: 76.952073), imageName: "elite_peak"),
         Peak(name: "Пик Панорама 3260 м", coordinate: CLLocationCoordinate2D(latitude: 43.142620, longitude: 77.116685), imageName: "peak_logo"),
         Peak(name: "Пик Талгар 5017 м", coordinate: CLLocationCoordinate2D(latitude: 43.120223, longitude: 77.339683),imageName: "elite_peak"),
         Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696),imageName: "elite_peak"),
@@ -271,8 +273,6 @@ struct MainMapView: View {
         Peak(name: "Пик Эдельвейс 3605 м", coordinate: CLLocationCoordinate2D(latitude: 43.107469, longitude: 77.102137), imageName: "peak_logo"),
         Peak(name: "Пик Скалистый 3332 м", coordinate: CLLocationCoordinate2D(latitude: 43.051093, longitude: 77.006199), imageName: "peak_logo"),
         Peak(name: "Пик Погребецкого 4231 м", coordinate: CLLocationCoordinate2D(latitude: 43.033655, longitude: 77.072911),imageName: "elite_peak"),
-        
-        // ТУРИСТИЧЕСКАЯ ЗОНА 1
         Peak(name: "Бутаковский водопад 2080 м", coordinate: CLLocationCoordinate2D(latitude: 43.172103, longitude: 77.113616), imageName: "wata"),
         Peak(name: "Пик Карнизный 4075 м", coordinate: CLLocationCoordinate2D(latitude: 43.011832, longitude: 76.945988), imageName: "elite_peaks"),
         Peak(name: "Поляна Терра", coordinate: CLLocationCoordinate2D(latitude: 43.046532, longitude: 76.912692), imageName: "girly_peaks"),

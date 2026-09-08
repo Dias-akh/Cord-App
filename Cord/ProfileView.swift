@@ -4,11 +4,9 @@ struct ProfileView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @AppStorage("appLanguage") private var appLanguage: String = AppLanguage.russian.rawValue
     
-    // Состояния для управления экранами
+    
     @State private var showNotifications = false
     @State private var showSettings = false
-    
-    // Состояния для открытия экранов статистики
     @State private var showFriendsScreen = false
     @State private var showPeaksScreen = false
     @State private var showReviewsScreen = false

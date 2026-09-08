@@ -260,7 +260,7 @@ enum TrailsData {
             ]
         ),
         Trail(
-            name: "Алма-Арасан - Пик Карнизный",
+            name: "1) Алма-Арасан - Пик Карнизный",
             targetPeakName: "Пик Карнизный 4075 м",
             difficulty: "Продвинутый",
             startTitle: "Алма-Арасан",
@@ -269,7 +269,31 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.011068, longitude: 76.947005),
             gpxFileName: "Карнизный",
             distanceKm: 16.5,
-            timeBadge: "Подъем 9 часов (Занимает до 17-18 часов)"
+            timeBadge: "Подъем 8-12 ч"
+        ),
+        Trail(
+            name: "2) Труба БАО - Пик Карнизный",
+            targetPeakName: "Пик Карнизный 4075 м",
+            difficulty: "Продвинутый",
+            startTitle: "Труба на БАО",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.083526, longitude: 76.976814),
+            endTitle: "Пик Карнизный",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.011068, longitude: 76.947005),
+            gpxFileName: "карнизпик",
+            distanceKm: 16.1,
+            timeBadge: "Подъем 7-11 ч"
+        ),
+        Trail(
+            name: "3) Туран-Турист-Карнизный",
+            targetPeakName: "Пик Карнизный 4075 м",
+            difficulty: "Продвинутый",
+            startTitle: "Труба на БАО",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.083526, longitude: 76.976814),
+            endTitle: "Пик Карнизный",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.011068, longitude: 76.947005),
+            gpxFileName: "ттк14",
+            distanceKm: 14.1,
+            timeBadge: "Подъем 10-11 ч"
         )
 
     ]
