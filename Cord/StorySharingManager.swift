@@ -1,8 +1,3 @@
-//
-//  StorySharingManager.swift
-//  Сохранение карточки офлайн, отслеживание появления сети (NWPathMonitor),
-//  локальный push и шеринг в Instagram Stories через UIPasteboard-интент.
-//
 
 import Foundation
 import UIKit
@@ -10,7 +5,7 @@ import Network
 import UserNotifications
 import Combine
 
-/// Отложенная (ещё не опубликованная) карточка истории
+
 struct PendingStoryShare: Codable {
     let imageFileName: String   // имя файла в Documents
     let createdAt: Date
@@ -36,9 +31,6 @@ final class StorySharingManager: NSObject, ObservableObject {
     }
 
     // MARK: - Сохранение карточки (полностью офлайн)
-
-    /// Сохраняет уже отрендеренную карточку в Documents (и опционально в Галерею).
-    /// Если сети нет — карточка остаётся в очереди `pendingShare` до появления сети.
     @discardableResult
     func saveGeneratedStory(_ image: UIImage, isMultiPeak: Bool, alsoSaveToPhotos: Bool) -> Bool {
         guard let data = image.jpegData(compressionQuality: 0.95) else { return false }

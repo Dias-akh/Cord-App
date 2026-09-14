@@ -2,7 +2,7 @@ import SwiftUI
 
 struct NotificationsView: View {
     @EnvironmentObject var viewModel: AuthViewModel
-    @Environment(\.dismiss) var dismiss // Закрывает модальное окно
+    @Environment(\.dismiss) var dismiss
     
 
     @State private var showAlert = false
@@ -10,11 +10,9 @@ struct NotificationsView: View {
     
     var body: some View {
         ZStack {
-            // ФОН
             Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ВЕРХНЯЯ ПАНЕЛЬ
                 HStack {
                     Image(systemName: "xmark").opacity(0).font(.title3)
                     Spacer()
@@ -32,8 +30,7 @@ struct NotificationsView: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
                 .padding(.bottom, 20)
-                
-                // СПИСОК УВЕДОМЛЕНИЙ
+            
                 if viewModel.incomingRequests.isEmpty {
                     Spacer()
                     VStack(spacing: 12) {
@@ -120,7 +117,7 @@ struct NotificationsView: View {
                 }
             }
         }
-        // Всплывающее окно для вывода статуса добавления в друзья
+    
         .alert(isPresented: $showAlert) {
             Alert(
                 title: Text(L10n.t("friends.title")),

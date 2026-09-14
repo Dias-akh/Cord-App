@@ -265,7 +265,7 @@ struct MainMapView: View {
         Peak(name: "Пик Титова 3871 м", coordinate: CLLocationCoordinate2D(latitude: 43.075026, longitude: 77.048696),imageName: "elite_peak"),
         Peak(name: "Большой Алматинский пик 3681 м", coordinate: CLLocationCoordinate2D(latitude: 43.055220, longitude: 76.934201),imageName: "peak_logo"),
         Peak(name: "Пик Чимбулачка 3450 м", coordinate: CLLocationCoordinate2D(latitude: 43.124088, longitude: 77.116084), imageName: "peak_logo"),
-        Peak(name: "Вершина Комсомол 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247),imageName: "elite_peak"),
+        Peak(name: "Пик Алматы 4376 м", coordinate: CLLocationCoordinate2D(latitude: 43.086364, longitude: 77.120247),imageName: "elite_peak"),
         Peak(name: "Вершина Актау 4626 м", coordinate: CLLocationCoordinate2D(latitude: 43.096627, longitude: 77.312765),imageName: "elite_peak"),
         Peak(name: "Вершина Металлург 4575 м", coordinate: CLLocationCoordinate2D(latitude: 43.141986, longitude: 77.366731),imageName: "elite_peak"),
         Peak(name: "Пик Молодая Гвардия 4400 м", coordinate: CLLocationCoordinate2D(latitude: 43.006828, longitude: 77.085314),imageName: "elite_peak"),
@@ -286,9 +286,18 @@ struct MainMapView: View {
         Peak(name: "Пик Букреева 3010 м", coordinate: CLLocationCoordinate2D(latitude: 43.166713, longitude: 77.134642),imageName: "peak_logo"),
         Peak(name: "Вершина Маяковского 4208 м", coordinate: CLLocationCoordinate2D(latitude: 43.066317, longitude: 77.108231),imageName: "elite_peak"),
         
+        
+        Peak(name: "Пик им. Валерия Хрищатого 3950", coordinate: CLLocationCoordinate2D(latitude: 43.087617, longitude: 77.095892),imageName: "elite_peak"),
+        Peak(name: "Пик Память 3652 м", coordinate: CLLocationCoordinate2D(latitude: 43.087793, longitude: 77.057346),imageName: "peak_logo"),
+        Peak(name: "Пик Памяти 4000 м", coordinate: CLLocationCoordinate2D(latitude: 43.030267, longitude: 77.049737),imageName: "elite_peak"),
+        Peak(name: "Пик Треугольник 3637 м", coordinate: CLLocationCoordinate2D(latitude: 43.020549, longitude: 77.016665),imageName: "peak_logo"),
+        Peak(name: "Пик Локомотив 4209 м", coordinate: CLLocationCoordinate2D(latitude: 43.040062, longitude: 77.064049),imageName: "elite_peak"),
+        
+        
+        
         Peak(name: "Пик Приборная 3330 м", coordinate: CLLocationCoordinate2D(latitude: 43.100316, longitude: 77.051909), imageName: "peak_logo"),
         Peak(name: "Пик Медик 3492 м", coordinate: CLLocationCoordinate2D(latitude: 43.095374, longitude: 77.055509), imageName: "peak_logo"),
-        Peak(name: "Пик Мынжылкы 3570 м", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), imageName: "peak_logo"),
+        Peak(name: "Пик Мынжылкы 3670 м", coordinate: CLLocationCoordinate2D(latitude: 43.090564, longitude: 77.058233), imageName: "peak_logo"),
         Peak(name: "Пик Молодежный 4147 м", coordinate: CLLocationCoordinate2D(latitude: 43.053176, longitude: 77.061359), imageName: "elite_peak"),
         Peak(name: "Пик 50 лет ВЛКСМ 4020 м", coordinate: CLLocationCoordinate2D(latitude: 43.054019, longitude: 77.050033), imageName: "elite_peak"),
         
@@ -298,14 +307,14 @@ struct MainMapView: View {
         Peak(name: "Пик Кантбастау 4570 м", coordinate: CLLocationCoordinate2D(latitude: 42.891372, longitude: 77.174664),imageName: "elite_peak"),
         Peak(name: "Вершина 25 лет Казахстана 4496 м", coordinate: CLLocationCoordinate2D(latitude: 43.072148, longitude: 77.477732),imageName: "elite_peak"),
         Peak(name: "Пик Искра 4179 м", coordinate: CLLocationCoordinate2D(latitude: 42.997303, longitude: 77.094326),imageName: "elite_peak"),
-        Peak(name: "Пик Советских альпинистов 4379 м", coordinate: CLLocationCoordinate2D(latitude: 43.017513, longitude: 77.098789),imageName: "elite_peak"),
+        Peak(name: "Пик им. Сатпаева 4317 м", coordinate: CLLocationCoordinate2D(latitude: 43.025160, longitude: 77.036820),imageName: "elite_peak"),
         Peak(name: "Пик СГУ 4464 м", coordinate: CLLocationCoordinate2D(latitude: 43.019113, longitude: 77.131577),imageName: "elite_peak"),
         Peak(name: "Пик Пушкина 4386 м", coordinate: CLLocationCoordinate2D(latitude: 43.023882, longitude: 77.192731),imageName: "elite_peak"),
         Peak(name: "Вершина Богатырь 4580 м", coordinate: CLLocationCoordinate2D(latitude: 43.051297, longitude: 77.230883),imageName: "elite_peak"),
         Peak(name: "Вершина Фрунзе 4450 м", coordinate: CLLocationCoordinate2D(latitude: 43.076380, longitude: 77.227793),imageName: "elite_peak"),
         Peak(name: "Пик Каменский 3674 м", coordinate: CLLocationCoordinate2D(latitude: 43.045982, longitude: 76.860094),imageName: "peak_logo"),
         Peak(name: "Пик Гигант 4250 м", coordinate: CLLocationCoordinate2D(latitude: 43.009198, longitude: 76.866403),imageName: "elite_peak"),
-        Peak(name: "Вершина Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216),imageName: "girly_peaks"),
+        Peak(name: "Скалы Три Брата 2860 м", coordinate: CLLocationCoordinate2D(latitude: 43.127831, longitude: 77.013216),imageName: "girly_peaks"),
         Peak(name: "Вершина Виктора Цоя 3781 м", coordinate: CLLocationCoordinate2D(latitude: 43.002500, longitude: 76.729167),imageName: "peak_logo"),
         
         Peak(name: "Большое Алматинское Озеро", coordinate: CLLocationCoordinate2D(latitude: 43.0561152, longitude: 76.979324),imageName: "wata"),
