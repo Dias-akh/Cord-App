@@ -294,6 +294,18 @@ enum TrailsData {
             gpxFileName: "ттк14",
             distanceKm: 14.1,
             timeBadge: "Подъем 10-11 ч"
+        ),
+        Trail(
+            name: " SDT 5 th floor",
+            targetPeakName: "5 этаж нархоза хj",
+            difficulty: "beginner",
+            startTitle: "undefined",
+            startCoordinate: CLLocationCoordinate2D(latitude: 43.214486, longitude: 77.871342),
+            endTitle: "Пик Карнизный",
+            endCoordinate: CLLocationCoordinate2D(latitude: 43.214486, longitude: 77.871342),
+            gpxFileName: "test",
+            distanceKm: 0.02,
+            timeBadge: "Подъем 10-11 minutes"
         )
 
     ]

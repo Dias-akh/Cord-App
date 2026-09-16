@@ -1,7 +1,4 @@
-//
-//  PeakStoryModels.swift
-//  Модели данных для карточек Instagram Stories + локальное хранилище "пиков за 24 часа"
-//
+
 
 import Foundation
 import CoreLocation
@@ -11,7 +8,7 @@ import CoreLocation
 struct ConqueredPeak: Identifiable, Codable, Equatable {
     var id: String = UUID().uuidString
     let name: String
-    let elevation: Int          // метры
+    let elevation: Int
     let latitude: Double
     let longitude: Double
     let reachedTimestamp: Date
@@ -25,9 +22,9 @@ struct ConqueredPeak: Identifiable, Codable, Equatable {
 
 struct HikeSession: Codable, Equatable {
     var peaks: [ConqueredPeak]
-    var totalDistance: Double        // метры
-    var totalElevationGain: Int      // метры
-    var totalDuration: TimeInterval  // секунды
+    var totalDistance: Double
+    var totalElevationGain: Int
+    var totalDuration: TimeInterval
 
     var isMultiPeak: Bool { peaks.count > 1 }
 

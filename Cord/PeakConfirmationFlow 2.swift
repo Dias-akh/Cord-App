@@ -1,13 +1,6 @@
-//
-//  PeakConfirmationFlow.swift
-//  Поп-ап "Пик покорён!" -> выбор фона -> рендер карточки -> сохранение (офлайн) -> шеринг.
-//
-
 import SwiftUI
 import PhotosUI
 
-/// Показывать как .fullScreenCover в момент подтверждения восхождения
-/// (когда пользователь нажимает "Подтвердить поход" в радиусе 50м от пика).
 struct PeakConfirmationFlow: View {
     let confirmedPeak: ConqueredPeak
     var onDismiss: () -> Void
@@ -29,7 +22,7 @@ struct PeakConfirmationFlow: View {
                     .font(.system(size: 60))
                     .foregroundColor(accent)
 
-                Text(L10n.t("peak.confirmedTitle"))    // "Пик покорён!"
+                Text(L10n.t("peak.confirmedTitle"))
                     .font(.system(size: 28, weight: .bold))
                     .foregroundColor(.white)
 
@@ -63,7 +56,7 @@ struct PeakConfirmationFlow: View {
             .padding()
         }
         .sheet(isPresented: $showImagePicker) {
-            SummitPhotoPicker(selectedImage: $selectedBackground) {
+            SummitCameraPicker(selectedImage: $selectedBackground) {
                 generateAndSave()
             }
         }
@@ -71,14 +64,12 @@ struct PeakConfirmationFlow: View {
             StoryResultSheet(image: generatedImage, onDismissAll: onDismiss)
         }
         .onAppear {
-            // Собираем сессию похода из локального стора пиков за последние 24ч
+            
             let peaksToday = PeakStoryDataStore.shared.peaksInLast24Hours(from: confirmedPeak.reachedTimestamp)
             let tracker = HikeTrackingManager.shared
             hikeSession = HikeSession.build(
                 from: peaksToday,
-                // Дистанция и время — из реального GPS-трека похода (HikeTrackingManager).
-                // Если поход был короче 24ч и включал несколько пиков — это суммарные
-                // значения с момента старта маршрута до текущего покорения.
+               
                 distance: tracker.distanceMeters,
                 elevationGain: max(peaksToday.reduce(0) { $0 + $1.elevation }, Int(tracker.elevationGainMeters)),
                 duration: tracker.duration
@@ -116,42 +107,37 @@ struct PeakConfirmationFlow: View {
 
 // MARK: - Выбор фото с вершины
 
-struct SummitPhotoPicker: UIViewControllerRepresentable {
+struct SummitCameraPicker: UIViewControllerRepresentable {
     @Binding var selectedImage: UIImage?
     var onPicked: () -> Void
 
-    func makeUIViewController(context: Context) -> PHPickerViewController {
-        var config = PHPickerConfiguration()
-        config.filter = .images
-        config.selectionLimit = 1
-        let picker = PHPickerViewController(configuration: config)
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let picker = UIImagePickerController()
+        picker.sourceType = .camera
         picker.delegate = context.coordinator
         return picker
     }
 
-    func updateUIViewController(_ uiViewController: PHPickerViewController, context: Context) {}
+    func updateUIViewController(_ uiViewController: UIImagePickerController, context: Context) {}
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
-    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
-        let parent: SummitPhotoPicker
-        init(_ parent: SummitPhotoPicker) { self.parent = parent }
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: SummitCameraPicker
+        init(_ parent: SummitCameraPicker) { self.parent = parent }
 
-        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             picker.dismiss(animated: true)
-            guard let provider = results.first?.itemProvider,
-                  provider.canLoadObject(ofClass: UIImage.self) else { return }
-            provider.loadObject(ofClass: UIImage.self) { image, _ in
-                DispatchQueue.main.async {
-                    self.parent.selectedImage = image as? UIImage
-                    self.parent.onPicked()
-                }
-            }
+            parent.selectedImage = info[.originalImage] as? UIImage
+            parent.onPicked()
+        }
+
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+            picker.dismiss(animated: true)
         }
     }
 }
-
-// MARK: - Результат генерации
+// MARK: Результат генерации
 
 struct StoryResultSheet: View {
     let image: UIImage?
@@ -184,7 +170,7 @@ struct StoryResultSheet: View {
                 .tint(Color(red: 0.2, green: 0.8, blue: 0.5))
                 .padding(.horizontal, 24)
             } else {
-                // Пункт 9 сценария: офлайн-плашка
+                
                 Text(sharingManager.offlineSavedMessage)
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)
@@ -200,9 +186,8 @@ struct StoryResultSheet: View {
     }
 }
 
-// MARK: - Глобальный баннер "карточка готова к публикации"
+// MARK: Глобальный баннер "карточка готова к публикации"
 
-/// Показывается поверх любого экрана, когда появилась сеть, а карточка ждёт публикации.
 struct StoryReadyBanner: View {
     @ObservedObject var sharingManager = StorySharingManager.shared
 

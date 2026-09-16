@@ -1,12 +1,3 @@
-//
-//  HikeTrackingManager.swift
-//  Трекинг активного похода: дистанция, набор высоты, продолжительность.
-//  Работает полностью локально на CLLocationManager, сети не требует.
-//
-//  У тебя пока нет своего трекинг-кода — этот менеджер закрывает пункты
-//  totalDistance / totalElevationGain / totalDuration из HikeSession,
-//  которые раньше были заглушками (0) в PeakConfirmationFlow.
-//
 
 import Foundation
 import CoreLocation
@@ -20,8 +11,8 @@ final class HikeTrackingManager: NSObject, ObservableObject {
     @Published private(set) var distanceMeters: Double = 0
     @Published private(set) var elevationGainMeters: Double = 0
     @Published private(set) var duration: TimeInterval = 0
-    /// Последняя известная высота по GPS — используется как высота пика в момент покорения,
-    /// если в названии пика нет числа (см. `PeakElevationParser`).
+    
+    
     @Published private(set) var currentAltitude: Double?
 
     private let locationManager = CLLocationManager()
@@ -29,8 +20,6 @@ final class HikeTrackingManager: NSObject, ObservableObject {
     private var startDate: Date?
     private var durationTimer: Timer?
 
-    /// Точки маршрута, накопленные с начала трека — пригодится, если решишь
-    /// потом рисовать пройденный трек на карте или в самой Stories-карточке.
     private(set) var recordedPath: [CLLocationCoordinate2D] = []
 
     private override init() {
@@ -40,9 +29,7 @@ final class HikeTrackingManager: NSObject, ObservableObject {
         locationManager.activityType = .fitness
         locationManager.pausesLocationUpdatesAutomatically = false
 
-        // Фоновое обновление локации включаем только если в Info.plist явно
-        // прописан UIBackgroundModes -> location — иначе приложение крашнется.
-        // См. INTEGRATION.md, п. "Info.plist для трекинга".
+       
         if let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String],
            modes.contains("location") {
             locationManager.allowsBackgroundLocationUpdates = true
@@ -51,8 +38,6 @@ final class HikeTrackingManager: NSObject, ObservableObject {
 
     // MARK: - Управление треком
 
-    /// Начать новый трек похода. Вызывать в момент старта маршрута
-    /// (в MainMapView — там, где сейчас `isTrailInProgress = true`, см. INTEGRATION.md).
     func startTracking() {
         requestAuthorizationIfNeeded()
         guard !isTracking else { return }
@@ -64,15 +49,13 @@ final class HikeTrackingManager: NSObject, ObservableObject {
         startDurationTimer()
     }
 
-    /// Приостановить трекинг без сброса накопленных данных
-    /// (например, пользователь свернул приложение, но поход не отменял).
     func pauseTracking() {
         isTracking = false
         locationManager.stopUpdatingLocation()
         durationTimer?.invalidate()
     }
 
-    /// Возобновить трек после паузы, сохраняя накопленные дистанцию/высоту/время.
+    
     func resumeTracking() {
         guard startDate != nil else {
             startTracking()
@@ -83,9 +66,6 @@ final class HikeTrackingManager: NSObject, ObservableObject {
         startDurationTimer()
     }
 
-    /// Полностью завершить трек и сбросить накопленные данные.
-    /// Вызывать после того, как карточка похода уже сгенерирована и сохранена
-    /// (см. `PeakConfirmationFlow`), либо если пользователь отменил маршрут.
     func stopAndReset() {
         isTracking = false
         locationManager.stopUpdatingLocation()
@@ -129,7 +109,7 @@ final class HikeTrackingManager: NSObject, ObservableObject {
     // MARK: - Обработка новых точек
 
     private func processNewLocation(_ location: CLLocation) {
-        // Отбрасываем неточные показания — в горах GPS часто "прыгает"
+        
         guard location.horizontalAccuracy >= 0, location.horizontalAccuracy < 50 else { return }
 
         currentAltitude = location.altitude
@@ -137,7 +117,7 @@ final class HikeTrackingManager: NSObject, ObservableObject {
 
         if let last = lastLocation {
             let delta = location.distance(from: last)
-            // Игнорируем дребезг GPS на месте (меньше 3м — почти наверняка шум)
+            
             if delta > 3 {
                 distanceMeters += delta
             }

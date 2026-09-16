@@ -2,11 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>bluetooth-peripheral</string>
-		<string>bluetooth-central</string>
-		<string>location</string>
-	</array>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>bluetooth-peripheral</string>
+        <string>bluetooth-central</string>
+        <string>location</string>
+    </array>
+    <key>NSCameraUsageDescription</key>
+    <string>Cord использует камеру, чтобы сделать фото на вершине для карточки</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Cord сохраняет карточку с вашим восхождением в галерею</string>
+    <key>LSApplicationQueriesSchemes</key>
+    <array>
+        <string>instagram-stories</string>
+    </array>
 </dict>
 </plist>

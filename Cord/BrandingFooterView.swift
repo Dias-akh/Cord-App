@@ -1,15 +1,12 @@
-//
-//  BrandingFooterView.swift
-//  Обязательный брендинг внизу карточки: логотип, ватермарка, QR-код на приложение.
-//
+
 
 import SwiftUI
 import CoreImage.CIFilterBuiltins
 
 struct BrandingFooterView: View {
     var accent: Color
-    var appName: String = "PeakTracker"                      // TODO: замените на реальное имя приложения
-    var shareLink: String = "https://peaktracker.app/share"  // TODO: замените на реальную ссылку/диплинк
+    var appName: String = "PeakTracker"
+    var shareLink: String = "https://peaktracker.app/share"  
 
     var body: some View {
         HStack(spacing: 20) {

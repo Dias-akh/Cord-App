@@ -242,6 +242,8 @@ struct MainMapView: View {
     @Namespace private var mapScope
     @State private var isTopPanelExpanded: Bool = true
     @State private var selectedTrail: Trail? = nil
+    @State private var peakToConfirm: ConqueredPeak? = nil
+    @State private var isShowingPeakConfirmation: Bool = false
     
     @State private var mapHeading: Double = 0
     @State private var mapCenterCoordinate: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559)
@@ -331,7 +333,11 @@ struct MainMapView: View {
         Peak(name: "Водопад Медвежий 1520 м", coordinate: CLLocationCoordinate2D(latitude: 43.281239, longitude: 77.715315),imageName: "wata"),
         Peak(name: "Водопады Горельник", coordinate: CLLocationCoordinate2D(latitude: 43.120472, longitude: 77.053868),imageName: "wata"),
         Peak(name: "Водопад Хоббитов", coordinate: CLLocationCoordinate2D(latitude: 43.076451, longitude: 76.983309),imageName: "wata"),
-        Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks")
+        Peak(name: "Кок Жайлау 2250 м", coordinate: CLLocationCoordinate2D(latitude: 43.137660, longitude: 77.000274),imageName: "girly_peaks"),
+        
+        //test
+        Peak(name: "5 этаж нархоза хj", coordinate: CLLocationCoordinate2D(latitude: 43.214486, longitude: 76.871342),imageName: "girly_peaks"),
+        
     ]
     
     
@@ -776,6 +782,14 @@ struct MainMapView: View {
                 .presentationDragIndicator(.visible)
             }
         }
+        .fullScreenCover(isPresented: $isShowingPeakConfirmation) {
+            if let peak = peakToConfirm {
+                PeakConfirmationFlow(confirmedPeak: peak) {
+                    isShowingPeakConfirmation = false
+                    peakToConfirm = nil
+                }
+            }
+        }
  
         .alert(L10n.t("profile.myPeaks"), isPresented: $isShowingConquestAlert) {
             Button(L10n.t("common.ok"), role: .cancel) {}
@@ -995,23 +1009,39 @@ struct MainMapView: View {
             latitude: destinationCoordinate.latitude,
             longitude: destinationCoordinate.longitude
         )
-        
+
         conquestLocationManager.requestCurrentLocation { result in
             DispatchQueue.main.async {
                 switch result {
                 case .success(let currentLocation):
                     let distance = currentLocation.distance(from: destinationLocation)
-                    
+
                     if distance <= thresholdMeters {
-                        viewModel.markPeakAsConquered(route.targetPeakName) { _, message in
-                            conquestMessage = message
-                            isShowingConquestAlert = true
+                        viewModel.markPeakAsConquered(route.targetPeakName) { success, message in
+                            guard success else {
+                                conquestMessage = message
+                                isShowingConquestAlert = true
+                                return
+                            }
+
+                            let elevation = PeakElevationParser.parse(from: route.targetPeakName) ?? 0
+                            let confirmed = ConqueredPeak(
+                                name: route.targetPeakName,
+                                elevation: elevation,
+                                latitude: destinationCoordinate.latitude,
+                                longitude: destinationCoordinate.longitude,
+                                reachedTimestamp: Date()
+                            )
+
+                            PeakStoryDataStore.shared.recordPeak(confirmed)
+                            peakToConfirm = confirmed
+                            isShowingPeakConfirmation = true
                         }
                     } else {
                         conquestMessage = L10n.formatted("map.notAtDestination", formatDistance(distance))
                         isShowingConquestAlert = true
                     }
-                    
+
                 case .failure(let error):
                     conquestMessage = error.localizedDescription
                     isShowingConquestAlert = true

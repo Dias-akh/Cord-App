@@ -28,8 +28,13 @@
 <array>
     <string>instagram-stories</string>
 </array>
+<key>NSPhotoLibraryAddUsageDescription</key>
+<string>Cord сохраняет карточку с вашим восхождением в галерею</string>
+<key>NSCameraUsageDescription</key>
+<string>Cord использует камеру, чтобы сделать фото на вершине для карточки</string>
 ```
-
+<key>UIBackgroundModes</key>
+<array><string>location</string></array>
 **Трекинг похода (`HikeTrackingManager`)** — у тебя уже используется
 `CLLocationManager` в `PeakConquestLocationManager`, значит `NSLocationWhenInUseUsageDescription`
 уже есть. Дополнительно нужно только если хочешь, чтобы трек считался и при

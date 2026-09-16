@@ -283,6 +283,7 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Required for locating distress signals";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Подтвердите личность для безопасного входа в приложение.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cord использует вашу геолокацию, чтобы подтвердить, что вы дошли до вершины маршрута.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -319,6 +320,7 @@
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Required for locating distress signals";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Подтвердите личность для безопасного входа в приложение.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cord использует вашу геолокацию, чтобы подтвердить, что вы дошли до вершины маршрута.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
