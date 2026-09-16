@@ -1002,6 +1002,7 @@ struct MainMapView: View {
             .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
         }
     
+    
     private func attemptConquerPeak(for route: Trail) {
         let thresholdMeters = 70.0
         let destinationCoordinate = peaks.first { $0.name == route.targetPeakName }?.coordinate ?? route.endCoordinate
@@ -1049,7 +1050,11 @@ struct MainMapView: View {
             }
         }
     }
-    
+    private func shareConqueredPeak(_ peakName: String) {
+        guard let record = PeakStoryDataStore.shared.mostRecentPeak(named: peakName) else { return }
+        peakToConfirm = record
+        isShowingPeakConfirmation = true
+    }
     private func formatDistance(_ meters: CLLocationDistance) -> String {
         if meters >= 1000 {
             return L10n.formatted("map.km", meters / 1000)
@@ -1204,25 +1209,52 @@ struct MainMapView: View {
             }
 
             HStack(spacing: 8) {
-                Button(action: {
-                    attemptConquerPeak(for: route)
-                }) {
+                let accentGreen = Color(red: 0.2, green: 0.8, blue: 0.5)
+                let isConquered = viewModel.conqueredPeakNames.contains(route.targetPeakName)
+
+                if isConquered {
                     HStack(spacing: 6) {
-                        Image(systemName: viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "checkmark.seal.fill" : "mountain.2.fill")
-                        Text(viewModel.conqueredPeakNames.contains(route.targetPeakName) ? "Покорено" : "Покорить пик")
+                        Image(systemName: "checkmark.seal.fill")
+                        Text("Покорено")
                     }
                     .font(.caption.bold())
-                    .foregroundColor(.white)
+                    .foregroundColor(accentGreen)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(
-                        viewModel.conqueredPeakNames.contains(route.targetPeakName)
-                        ? Color.white.opacity(0.12)
-                        : Color(red: 0.2, green: 0.8, blue: 0.5)
+                    .background(accentGreen.opacity(0.18))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .stroke(accentGreen.opacity(0.5), lineWidth: 1)
                     )
                     .cornerRadius(10)
+
+                    Button(action: {
+                        shareConqueredPeak(route.targetPeakName)
+                    }) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.caption.bold())
+                            .foregroundColor(.black)
+                            .frame(width: 44)
+                            .padding(.vertical, 12)
+                            .background(accentGreen)
+                            .cornerRadius(10)
+                    }
+                } else {
+                    Button(action: {
+                        attemptConquerPeak(for: route)
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "mountain.2.fill")
+                            Text("Покорить пик")
+                        }
+                        .font(.caption.bold())
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(accentGreen)
+                        .cornerRadius(10)
+                    }
                 }
-                .disabled(viewModel.conqueredPeakNames.contains(route.targetPeakName))
 
                 Button(action: {
                     withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {

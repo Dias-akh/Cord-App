@@ -19,6 +19,11 @@ final class StorySharingManager: NSObject, ObservableObject {
     @Published var isNetworkAvailable: Bool = true
     @Published var pendingShare: PendingStoryShare?
     @Published var showReadyToShareBanner: Bool = false
+    @Published var photoSaveState: PhotoSaveState = .idle
+
+    enum PhotoSaveState: Equatable {
+        case idle, saving, saved, failed
+    }
 
     private let monitor = NWPathMonitor()
     private let monitorQueue = DispatchQueue(label: "StorySharingManager.NWPathMonitor")
@@ -30,6 +35,7 @@ final class StorySharingManager: NSObject, ObservableObject {
         startNetworkMonitoring()
     }
 
+    // MARK: - Сохранение карточки (полностью офлайн)
     // MARK: - Сохранение карточки (полностью офлайн)
     @discardableResult
     func saveGeneratedStory(_ image: UIImage, isMultiPeak: Bool, alsoSaveToPhotos: Bool) -> Bool {
@@ -46,7 +52,17 @@ final class StorySharingManager: NSObject, ObservableObject {
         }
 
         if alsoSaveToPhotos {
-            UIImageWriteToSavedPhotosAlbum(image, nil, nil, nil)
+            photoSaveState = .saving
+            let saver = PhotoLibrarySaver { [weak self] success in
+                Task { @MainActor in
+                    self?.photoSaveState = success ? .saved : .failed
+                }
+            }
+            UIImageWriteToSavedPhotosAlbum(
+                image, saver,
+                #selector(PhotoLibrarySaver.image(_:didFinishSavingWithError:contextInfo:)),
+                nil
+            )
         }
 
         let pending = PendingStoryShare(imageFileName: fileName, createdAt: Date(), isMultiPeak: isMultiPeak)
@@ -60,6 +76,7 @@ final class StorySharingManager: NSObject, ObservableObject {
         return true
     }
 
+    
     /// Текст плашки "Карточка сохранена! Мы напомним выложить её, когда вы спуститесь к сети"
     var offlineSavedMessage: String {
         L10n.t("story.savedOffline")
@@ -173,5 +190,15 @@ final class StorySharingManager: NSObject, ObservableObject {
 
     private var documentsURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+    
+    private final class PhotoLibrarySaver: NSObject {
+        private let completion: (Bool) -> Void
+        init(completion: @escaping (Bool) -> Void) {
+            self.completion = completion
+        }
+        @objc func image(_ image: UIImage, didFinishSavingWithError error: Error?, contextInfo: UnsafeRawPointer) {
+            completion(error == nil)
+        }
     }
 }

@@ -63,14 +63,20 @@ final class PeakStoryDataStore {
         }
     }
 
-    /// Вызывать в момент подтверждения восхождения (кнопка "Подтвердить поход")
+    
     func recordPeak(_ peak: ConqueredPeak) {
         var peaks = allPeaks
         peaks.append(peak)
         allPeaks = peaks
     }
+    
+    func mostRecentPeak(named name: String) -> ConqueredPeak? {
+        allPeaks
+            .filter { $0.name == name }
+            .max(by: { $0.reachedTimestamp < $1.reachedTimestamp })
+    }
 
-    /// Все пики, покорённые в окне [referenceDate - 24ч, referenceDate]
+    
     func peaksInLast24Hours(from referenceDate: Date = Date()) -> [ConqueredPeak] {
         let cutoff = referenceDate.addingTimeInterval(-24 * 60 * 60)
         return allPeaks

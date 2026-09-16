@@ -7,69 +7,82 @@ struct SinglePeakStoryView: View {
 
     private let accent = Color(red: 0.2, green: 0.8, blue: 0.5)
 
+    private let cardWidth: CGFloat = 984   // 1080 - 2*48 отступов
+    private let photoHeight: CGFloat = 1300
+
     var body: some View {
         ZStack {
-            backgroundLayer
+            Color(red: 0.05, green: 0.05, blue: 0.05)
+                .ignoresSafeArea()
 
-            VStack {
-                header
-                Spacer()
+            VStack(spacing: 28) {
+                photoCard
                 statsCard
                 BrandingFooterView(accent: accent)
             }
-            .padding(.horizontal, 64)
-            .padding(.top, 90)
-            .padding(.bottom, 70)
+            .padding(.horizontal, 48)
+            .padding(.top, 130)
+            .padding(.bottom, 60)
         }
         .frame(width: 1080, height: 1920)
     }
 
-    // MARK: - Фон
+    // MARK: - Фото с названием и высотой поверх
 
-    private var backgroundLayer: some View {
-        ZStack {
-            if let backgroundImage {
-                Image(uiImage: backgroundImage)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 1080, height: 1920)
-                    .clipped()
-                LinearGradient(
-                    colors: [Color.black.opacity(0.15), Color.black.opacity(0.75)],
-                    startPoint: .top, endPoint: .bottom
-                )
-            } else {
-                LinearGradient(
-                    colors: [Color(red: 0.05, green: 0.08, blue: 0.1), Color(red: 0.02, green: 0.15, blue: 0.12)],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
+    private var photoCard: some View {
+        ZStack(alignment: .bottomLeading) {
+            Group {
+                if let backgroundImage {
+                    Image(uiImage: backgroundImage)
+                        .resizable()
+                        .scaledToFill()
+                } else {
+                    LinearGradient(
+                        colors: [Color(red: 0.05, green: 0.08, blue: 0.1), Color(red: 0.02, green: 0.15, blue: 0.12)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    )
+                }
             }
-        }
-        .ignoresSafeArea()
-    }
+            .frame(width: cardWidth, height: photoHeight)
+            .clipped()
 
-    // MARK: - Заголовок
+            // Градиент только снизу — чтобы фото оставалось максимально "чистым"
+            LinearGradient(
+                colors: [.clear, .clear, Color.black.opacity(0.35), Color.black.opacity(0.8)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(width: cardWidth, height: photoHeight)
 
-    private var header: some View {
-        VStack(spacing: 20) {
-            Text("ПИК ПОКОРЁН")
-                .font(.system(size: 28, weight: .heavy))
-                .tracking(6)
-                .foregroundColor(accent)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("ПИК ПОКОРЁН")
+                    .font(.system(size: 22, weight: .heavy))
+                    .tracking(4)
+                    .foregroundColor(accent)
 
-            Text(peak.name)
-                .font(.system(size: 72, weight: .black))
-                .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
+                Text(peak.name)
+                    .font(.system(size: 48, weight: .black))
+                    .foregroundColor(.white)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                    .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
 
-            HStack(spacing: 8) {
-                Image(systemName: "mountain.2.fill")
-                Text("\(peak.elevation) м")
-                    .font(.system(size: 34, weight: .bold))
+                HStack(spacing: 8) {
+                    Image(systemName: "mountain.2.fill")
+                    Text("\(peak.elevation) м")
+                        .fontWeight(.bold)
+                }
+                .font(.system(size: 28))
+                .foregroundColor(.white.opacity(0.95))
             }
-            .foregroundColor(.white.opacity(0.9))
+            .padding(36)
         }
+        .frame(width: cardWidth, height: photoHeight)
+        .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 40, style: .continuous)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
     }
 
     // MARK: - Плашка статистики
@@ -82,7 +95,7 @@ struct SinglePeakStoryView: View {
             divider
             statItem(icon: "point.topleft.down.curvedto.point.bottomright.up", value: formattedDistance, label: "ДИСТАНЦИЯ")
         }
-        .padding(.vertical, 34)
+        .padding(.vertical, 28)
         .background(
             RoundedRectangle(cornerRadius: 32, style: .continuous)
                 .fill(.ultraThinMaterial)
@@ -92,19 +105,18 @@ struct SinglePeakStoryView: View {
             RoundedRectangle(cornerRadius: 32, style: .continuous)
                 .stroke(Color.white.opacity(0.18), lineWidth: 1)
         )
-        .padding(.bottom, 40)
     }
 
     private func statItem(icon: String, value: String, label: String) -> some View {
         VStack(spacing: 10) {
             Image(systemName: icon)
-                .font(.system(size: 26))
+                .font(.system(size: 24))
                 .foregroundColor(accent)
             Text(value)
-                .font(.system(size: 30, weight: .bold))
+                .font(.system(size: 28, weight: .bold))
                 .foregroundColor(.white)
             Text(label)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .tracking(2)
                 .foregroundColor(.white.opacity(0.55))
         }
@@ -114,7 +126,7 @@ struct SinglePeakStoryView: View {
     private var divider: some View {
         Rectangle()
             .fill(Color.white.opacity(0.15))
-            .frame(width: 1, height: 60)
+            .frame(width: 1, height: 54)
     }
 
     // MARK: - Форматирование
@@ -147,8 +159,6 @@ struct SinglePeakStoryView: View {
         totalDuration: 5 * 3600 + 40 * 60
     )
 
-    // Реальный холст — 1080x1920pt, поэтому уменьшаем превью в 3 раза,
-    // иначе оно не влезет в канвас Xcode целиком.
     SinglePeakStoryView(peak: peak, stats: stats, backgroundImage: nil)
         .scaleEffect(0.33)
         .frame(width: 1080 * 0.33, height: 1920 * 0.33)

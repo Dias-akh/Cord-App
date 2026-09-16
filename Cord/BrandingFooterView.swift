@@ -5,8 +5,8 @@ import CoreImage.CIFilterBuiltins
 
 struct BrandingFooterView: View {
     var accent: Color
-    var appName: String = "PeakTracker"
-    var shareLink: String = "https://peaktracker.app/share"  
+    var appName: String = "Cord"
+    var shareLink: String = "https://cord.app/share"
 
     var body: some View {
         HStack(spacing: 20) {
@@ -48,7 +48,7 @@ struct BrandingFooterView: View {
     }
 }
 
-/// Генератор QR-кода без сети (CoreImage), полностью локальный
+
 enum QRCodeGenerator {
     static func image(from string: String) -> UIImage? {
         let context = CIContext()

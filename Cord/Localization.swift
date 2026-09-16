@@ -203,6 +203,7 @@ enum L10n {
         "peak.defaultBackground": [.russian: "Стандартный фон", .english: "Default background"],
         "story.shareToInstagram": [.russian: "Поделиться в Instagram", .english: "Share to Instagram"],
         "story.savedOffline": [.russian: "Карточка сохранена! Мы напомним выложить её, когда вы снова окажетесь в сети.", .english: "Card saved! We'll remind you to post it once you're back online."],
+        
         "story.pushTitle": [.russian: "Снова на связи!", .english: "Back online!"],
         "story.pushBody": [.russian: "Карточка похода готова к публикации", .english: "Your hike card is ready to share"],
         "story.bannerTitle": [.russian: "Карточка готова", .english: "Card ready"],

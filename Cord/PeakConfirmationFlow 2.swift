@@ -98,6 +98,7 @@ struct PeakConfirmationFlow: View {
             isMultiPeak: hikeSession.isMultiPeak,
             alsoSaveToPhotos: true
         )
+        
 
         HikeTrackingManager.shared.stopAndReset()
 
@@ -149,12 +150,27 @@ struct StoryResultSheet: View {
     var body: some View {
         VStack(spacing: 20) {
             if let image {
-                Image(uiImage: image)
-                    .resizable()
-                    .aspectRatio(9.0 / 16.0, contentMode: .fit)
-                    .cornerRadius(20)
-                    .padding(.top, 20)
-                    .frame(maxHeight: 480)
+                ZStack(alignment: .top) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .aspectRatio(9.0 / 16.0, contentMode: .fit)
+                        .cornerRadius(20)
+                        .frame(maxHeight: 480)
+
+                    if sharingManager.photoSaveState == .saved {
+                        Label(L10n.t("story.savedToGallery"), systemImage: "checkmark.circle.fill")
+                            .font(.caption.bold())
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Color(red: 0.2, green: 0.8, blue: 0.5))
+                            .cornerRadius(20)
+                            .padding(.top, 14)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: sharingManager.photoSaveState)
+                .padding(.top, 20)
             }
 
             if sharingManager.isNetworkAvailable {
@@ -170,7 +186,6 @@ struct StoryResultSheet: View {
                 .tint(Color(red: 0.2, green: 0.8, blue: 0.5))
                 .padding(.horizontal, 24)
             } else {
-                
                 Text(sharingManager.offlineSavedMessage)
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)
@@ -185,7 +200,6 @@ struct StoryResultSheet: View {
         }
     }
 }
-
 // MARK: Глобальный баннер "карточка готова к публикации"
 
 struct StoryReadyBanner: View {
