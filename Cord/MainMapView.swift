@@ -42,7 +42,7 @@ struct DailyWeatherData: Decodable {
     let temperature2mMax: [Double]
     let temperature2mMin: [Double]
     let weathercode: [Int]
-    
+
     enum CodingKeys: String, CodingKey {
         case time
         case temperature2mMax = "temperature_2m_max"
@@ -50,7 +50,6 @@ struct DailyWeatherData: Decodable {
         case weathercode
     }
 }
-
 struct DailyForecast: Identifiable {
     let id = UUID()
     let date: String
@@ -231,6 +230,7 @@ struct MainMapView: View {
     @State private var isWeatherExpanded: Bool = true
     @State private var renderedPeakItems: [PeakDisplayItem] = []
     @State private var visiblePeakIDs: Set<Peak.ID> = []
+    @State private var lastClusteredDistance: Double = -1
     @State private var conquestMessage = ""
     @State private var isShowingConquestAlert = false
     @State private var topOverlayMaxY: CGFloat = 0
@@ -396,6 +396,7 @@ struct MainMapView: View {
     
     private let showAllPeaksDistance: Double = 20000
     private let maxCollisionGrowthDistance: Double = 90000
+    private let clusterRecalcThreshold: Double = 300
     private var visiblePeaks: [PeakDisplayItem] {
         if cameraDistance <= showAllPeaksDistance {
             return peaks.map { PeakDisplayItem(peak: $0) }
@@ -673,11 +674,24 @@ struct MainMapView: View {
             }
             .mapStyle(.hybrid(elevation: .realistic, pointsOfInterest: .excludingAll))
             .onMapCameraChange(frequency: .continuous) { context in
-                            cameraDistance = context.camera.distance
-                            mapHeading = context.camera.heading
-                            mapCenterCoordinate = context.camera.centerCoordinate
-                            syncRenderedPeaks(newItems: displayedPeaks)
-                        }
+                cameraDistance = context.camera.distance
+                mapHeading = context.camera.heading
+                mapCenterCoordinate = context.camera.centerCoordinate
+
+                // При выбранном маршруте набор пиков зависит только от самого маршрута,
+                // пересчитываем его в .onChange(of: selectedTrail?.id), а не на каждый кадр.
+                guard selectedTrail == nil else { return }
+
+                let newDistance = context.camera.distance
+                // Порог showAllPeaksDistance может быть пересечён шагом меньше clusterRecalcThreshold —
+                // ловим смену режима отдельно.
+                let modeChanged = (newDistance <= showAllPeaksDistance) != (lastClusteredDistance <= showAllPeaksDistance)
+
+                guard modeChanged || abs(newDistance - lastClusteredDistance) >= clusterRecalcThreshold else { return }
+
+                lastClusteredDistance = newDistance
+                syncRenderedPeaks(newItems: visiblePeaks)
+            }
             .overlay(alignment: .bottomTrailing) {
                             VStack(spacing: 10) {
                                 if mapHeading != 0 {
@@ -760,10 +774,12 @@ struct MainMapView: View {
             
         } // закрывает ZStack
         .onAppear {
+            lastClusteredDistance = cameraDistance
             syncRenderedPeaks(newItems: displayedPeaks)
             isTrailInProgress = false
         }
         .onChange(of: selectedTrail?.id) { _, _ in
+            lastClusteredDistance = cameraDistance
             syncRenderedPeaks(newItems: displayedPeaks)
             isTrailDescriptionExpanded = false
             isTrailInProgress = false
@@ -1626,7 +1642,4 @@ struct RouteTimeBadgeView: View {
             .clipShape(Capsule())
             .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2)
     }
-}
-#Preview {
-    MainMapView()
 }

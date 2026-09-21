@@ -15,7 +15,6 @@ struct FriendsView: View {
                 .ignoresSafeArea()
             
             VStack(spacing: 0) {
-                // ВЕРХНЯЯ ПАНЕЛЬ (Хедер с обновленной кнопкой "Назад")
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.left")

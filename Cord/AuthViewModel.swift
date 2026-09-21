@@ -277,21 +277,30 @@ class AuthViewModel: ObservableObject {
     // MARK: - ДОБАВЛЕНО: Загрузка Маркетплейса
     func fetchMarketplaceItems() {
         marketplaceListener?.remove()
-        
+
         marketplaceListener = db.collection("marketplace_items").addSnapshotListener { [weak self] snapshot, error in
             guard let self = self else { return }
-            
+
             if let error = error {
-                print("Ошибка загрузки маркетплейса: \(error.localizedDescription)")
+                print("❌ Ошибка загрузки маркетплейса: \(error)")
                 return
             }
-            
+
             guard let documents = snapshot?.documents else { return }
-            
-            DispatchQueue.main.async {
-                self.marketplaceItems = documents.compactMap { doc in
-                    try? doc.data(as: MarketplaceItem.self)
+            print("📦 marketplace_items: документов \(documents.count)")
+
+            let items: [MarketplaceItem] = documents.compactMap { doc in
+                print("🔑 \(doc.documentID) поля:", Array(doc.data().keys))
+                do {
+                    return try doc.data(as: MarketplaceItem.self)
+                } catch {
+                    print("❌ decode \(doc.documentID):", error)
+                    return nil
                 }
+            }
+
+            DispatchQueue.main.async {
+                self.marketplaceItems = items
             }
         }
     }
@@ -348,7 +357,10 @@ class AuthViewModel: ObservableObject {
         
         self.errorMessage = ""
         
-        db.collection("users").whereField("username", isEqualTo: username).getDocuments { [weak self] snapshot, error in
+        db.collection("users")
+            .whereField("username", isEqualTo: username)
+            .limit(to: 1)
+            .getDocuments { [weak self] snapshot, error in
             guard let self = self else { return }
             
             if let error = error {
@@ -445,8 +457,6 @@ class AuthViewModel: ObservableObject {
             
             friendsListener?.remove()
             
-            // 'in' в Firestore поддерживает максимум 10 элементов
-            // Когда у пользователя будет больше 10 друзей, этот массив нужно будет разбивать на чанки (chunking)
             friendsListener = db.collection("users")
                 .whereField(FieldPath.documentID(), in: friendsUIDs)
                 .addSnapshotListener { [weak self] snapshot, error in
@@ -458,11 +468,7 @@ class AuthViewModel: ObservableObject {
                     }
                     
                     guard let documents = snapshot?.documents else { return }
-                    
-                    // 1. Получаем список UID реально существующих аккаунтов, которые вернула база
                     let foundUIDs = documents.map { $0.documentID }
-                    
-                    // 2. Вычисляем "фантомов": ищем UID, которые есть в нашем массиве, но которых нет в базе
                     let phantomUIDs = friendsUIDs.filter { !foundUIDs.contains($0) }
                     
                     // 3. Если найдены удаленные аккаунты — триггерим их удаление из профиля пользователя

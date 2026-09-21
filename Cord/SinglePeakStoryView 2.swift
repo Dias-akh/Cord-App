@@ -7,126 +7,133 @@ struct SinglePeakStoryView: View {
 
     private let accent = Color(red: 0.2, green: 0.8, blue: 0.5)
 
-    private let cardWidth: CGFloat = 984   // 1080 - 2*48 отступов
-    private let photoHeight: CGFloat = 1300
-
     var body: some View {
         ZStack {
-            Color(red: 0.05, green: 0.05, blue: 0.05)
-                .ignoresSafeArea()
+            backgroundLayer
 
-            VStack(spacing: 28) {
-                photoCard
-                statsCard
-                BrandingFooterView(accent: accent)
+            VStack {
+                HStack {
+                    Spacer()
+                    routeStatsOverlay
+                }
+                .padding(.top, 100)
+                .padding(.trailing, 56)
+
+                Spacer()
+
+                VStack(alignment: .leading, spacing: 18) {
+                    peakInfo
+                    BrandingFooterView(accent: accent)
+                }
+                .padding(.horizontal, 56)
+                .padding(.bottom, 64)
             }
-            .padding(.horizontal, 48)
-            .padding(.top, 130)
-            .padding(.bottom, 60)
         }
         .frame(width: 1080, height: 1920)
     }
 
-    // MARK: - Фото с названием и высотой поверх
+    // MARK: - Фон: фото на весь холст, без рамок и скруглений
 
-    private var photoCard: some View {
-        ZStack(alignment: .bottomLeading) {
-            Group {
-                if let backgroundImage {
-                    Image(uiImage: backgroundImage)
-                        .resizable()
-                        .scaledToFill()
-                } else {
-                    LinearGradient(
-                        colors: [Color(red: 0.05, green: 0.08, blue: 0.1), Color(red: 0.02, green: 0.15, blue: 0.12)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                }
+    private var backgroundLayer: some View {
+        ZStack {
+            if let backgroundImage {
+                Image(uiImage: backgroundImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 1080, height: 1920)
+                    .clipped()
+            } else {
+                LinearGradient(
+                    colors: [Color(red: 0.05, green: 0.08, blue: 0.1), Color(red: 0.02, green: 0.15, blue: 0.12)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing
+                )
             }
-            .frame(width: cardWidth, height: photoHeight)
-            .clipped()
-
-            // Градиент только снизу — чтобы фото оставалось максимально "чистым"
+        
+            
             LinearGradient(
-                colors: [.clear, .clear, Color.black.opacity(0.35), Color.black.opacity(0.8)],
+                colors: [Color.black.opacity(0.45), .clear, .clear, Color.black.opacity(0.6)],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(width: cardWidth, height: photoHeight)
+        }
+        .ignoresSafeArea()
+    }
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("ПИК ПОКОРЁН")
-                    .font(.system(size: 22, weight: .heavy))
-                    .tracking(4)
-                    .foregroundColor(accent)
+    // MARK: - Верхний правый угол: лого + дистанция/набор/время + мини-трек
 
-                Text(peak.name)
-                    .font(.system(size: 48, weight: .black))
-                    .foregroundColor(.white)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
-                    .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
-
-                HStack(spacing: 8) {
-                    Image(systemName: "mountain.2.fill")
-                    Text("\(peak.elevation) м")
-                        .fontWeight(.bold)
-                }
-                .font(.system(size: 28))
-                .foregroundColor(.white.opacity(0.95))
+    private var routeStatsOverlay: some View {
+        VStack(alignment: .trailing, spacing: 16) {
+            HStack(spacing: 8) {
+                Image(systemName: "mountain.2.fill")
+                    .font(.system(size: 18, weight: .black))
+                Text("CORD")
+                    .font(.system(size: 24, weight: .black))
+                    .tracking(3)
             }
-            .padding(36)
+            .foregroundColor(.white)
+
+            VStack(alignment: .trailing, spacing: 14) {
+                statLine(label: "ДИСТАНЦИЯ", value: formattedDistance)
+                statLine(label: "НАБОР ВЫСОТЫ", value: "\(stats.totalElevationGain) м")
+                statLine(label: "ВРЕМЯ", value: formattedDuration)
+            }
+
+            if !routePoints.isEmpty {
+                ZStack {
+                    RoutePathShape(points: routePoints)
+                        .stroke(Color.white, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                    RoutePathShape(points: routePoints)
+                        .stroke(Color(red: 0.99, green: 0.15, blue: 0.15), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                }
+                .frame(width: 220, height: 260)
+                .padding(.top, 4)
+            }
         }
-        .frame(width: cardWidth, height: photoHeight)
-        .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 40, style: .continuous)
-                .stroke(Color.white.opacity(0.12), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
+        .shadow(color: .black.opacity(0.55), radius: 10, y: 3)
     }
 
-    // MARK: - Плашка статистики
-
-    private var statsCard: some View {
-        HStack(spacing: 0) {
-            statItem(icon: "clock.fill", value: formattedDuration, label: "ВРЕМЯ")
-            divider
-            statItem(icon: "arrow.up.right", value: "\(stats.totalElevationGain) м", label: "НАБОР")
-            divider
-            statItem(icon: "point.topleft.down.curvedto.point.bottomright.up", value: formattedDistance, label: "ДИСТАНЦИЯ")
-        }
-        .padding(.vertical, 28)
-        .background(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
-    }
-
-    private func statItem(icon: String, value: String, label: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 24))
-                .foregroundColor(accent)
-            Text(value)
-                .font(.system(size: 28, weight: .bold))
-                .foregroundColor(.white)
+    private func statLine(label: String, value: String) -> some View {
+        VStack(alignment: .trailing, spacing: 2) {
             Text(label)
                 .font(.system(size: 14, weight: .semibold))
-                .tracking(2)
-                .foregroundColor(.white.opacity(0.55))
+                .tracking(1.5)
+                .foregroundColor(.white.opacity(0.8))
+            Text(value)
+                .font(.system(size: 34, weight: .heavy))
+                .foregroundColor(.white)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private var divider: some View {
-        Rectangle()
-            .fill(Color.white.opacity(0.15))
-            .frame(width: 1, height: 54)
+    // MARK: - Название пика и высота (низ слева)
+
+    private var peakInfo: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("ПИК ПОКОРЁН")
+                .font(.system(size: 24, weight: .heavy))
+                .tracking(4)
+                .foregroundColor(accent)
+
+            Text(peak.name)
+                .font(.system(size: 52, weight: .black))
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+
+            HStack(spacing: 8) {
+                Image(systemName: "mountain.2.fill")
+                Text("\(peak.elevation) м")
+                    .fontWeight(.bold)
+            }
+            .font(.system(size: 30))
+            .foregroundColor(.white.opacity(0.95))
+        }
+        .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
+    }
+
+    // MARK: - Трек маршрута, ведущего к этому пику
+
+    private var routePoints: [CGPoint] {
+        let coordinates = TrailsData.all.first(where: { $0.targetPeakName == peak.name })?.lineCoordinates ?? []
+        return RouteSketch.normalizedPoints(from: coordinates)
     }
 
     // MARK: - Форматирование

@@ -126,19 +126,19 @@ private func attemptConquerPeak(for route: Trail) {
                             return
                         }
 
-                        // Высота: пытаемся достать число из названия пика
-                        // ("Пик Талгар 5017 м"), а если его там нет — берём
-                        // текущую высоту по GPS из трекера похода.
-                        let elevation = matchedPeak.flatMap { PeakElevationParser.parse(from: $0.name) }
-                            ?? Int(HikeTrackingManager.shared.currentAltitude ?? currentLocation.altitude)
-
-                        let conqueredPeak = ConqueredPeak(
-                            name: route.targetPeakName,
-                            elevation: elevation,
-                            latitude: destinationCoordinate.latitude,
-                            longitude: destinationCoordinate.longitude,
-                            reachedTimestamp: Date()
-                        )
+                        
+                                                   let elevation = PeakElevationParser.parse(from: route.targetPeakName) ?? 0
+                            let tracker = HikeTrackingManager.shared
+                            let confirmed = ConqueredPeak(
+                                name: route.targetPeakName,
+                                elevation: elevation,
+                                latitude: destinationCoordinate.latitude,
+                                longitude: destinationCoordinate.longitude,
+                                reachedTimestamp: Date(),
+                                sessionDistance: tracker.distanceMeters,
+                                sessionElevationGain: Int(tracker.elevationGainMeters),
+                                sessionDuration: tracker.duration
+                            )
                         PeakStoryDataStore.shared.recordPeak(conqueredPeak)
 
                         confirmedPeakForStory = conqueredPeak

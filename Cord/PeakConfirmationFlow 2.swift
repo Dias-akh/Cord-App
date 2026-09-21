@@ -64,17 +64,10 @@ struct PeakConfirmationFlow: View {
             StoryResultSheet(image: generatedImage, onDismissAll: onDismiss)
         }
         .onAppear {
-            
             let peaksToday = PeakStoryDataStore.shared.peaksInLast24Hours(from: confirmedPeak.reachedTimestamp)
-            let tracker = HikeTrackingManager.shared
-            hikeSession = HikeSession.build(
-                from: peaksToday,
-               
-                distance: tracker.distanceMeters,
-                elevationGain: max(peaksToday.reduce(0) { $0 + $1.elevation }, Int(tracker.elevationGainMeters)),
-                duration: tracker.duration
-            )
+            hikeSession = HikeSession.build(from: peaksToday)
         }
+        
     }
 
     private func generateAndSave() {

@@ -224,7 +224,7 @@ struct ChartDot: View {
 
 // MARK: - ЭКРАНЫ С КНОПКОЙ НАЗАД СВЕРХУ СЛЕВА
 
-/// Экран "Мои открытия"
+
 struct PeaksView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @Environment(\.dismiss) private var dismiss
@@ -448,7 +448,7 @@ struct ReviewsView: View {
     }
 }
 
-/// Экран "Достижения"
+
 struct AchievementsView: View {
     @EnvironmentObject var viewModel: AuthViewModel
     @Environment(\.dismiss) private var dismiss
@@ -456,9 +456,8 @@ struct AchievementsView: View {
     var body: some View {
         ZStack {
             Color(red: 0.07, green: 0.07, blue: 0.07).ignoresSafeArea()
-            
+
             VStack(spacing: 0) {
-                // Верхняя панель с кнопкой «Назад»
                 HStack {
                     Button(action: { dismiss() }) {
                         Image(systemName: "chevron.left")

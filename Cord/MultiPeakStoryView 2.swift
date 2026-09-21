@@ -1,9 +1,7 @@
-
-
 import SwiftUI
 
 struct MultiPeakStoryView: View {
-    let peaks: [ConqueredPeak]        // ожидается 2-6 пиков, отсортированных по времени
+    let peaks: [ConqueredPeak]
     let stats: HikeSession
     var backgroundImage: UIImage?
 
@@ -13,26 +11,28 @@ struct MultiPeakStoryView: View {
         ZStack {
             backgroundLayer
 
-            VStack(spacing: 0) {
-                header
-                    .padding(.top, 80)
+            VStack {
+                HStack {
+                    Spacer()
+                    routeStatsOverlay
+                }
+                .padding(.top, 100)
+                .padding(.trailing, 56)
 
-                timeline
-                    .padding(.top, 30)
+                Spacer()
 
-                Spacer(minLength: 20)
-
-                statsCard
-
-                BrandingFooterView(accent: accent)
+                VStack(alignment: .leading, spacing: 18) {
+                    peaksInfo
+                    BrandingFooterView(accent: accent)
+                }
+                .padding(.horizontal, 56)
+                .padding(.bottom, 64)
             }
-            .padding(.horizontal, 64)
-            .padding(.bottom, 70)
         }
         .frame(width: 1080, height: 1920)
     }
 
-    // MARK: - Фон
+    // MARK: - Фон: фото на весь холст
 
     private var backgroundLayer: some View {
         ZStack {
@@ -42,142 +42,102 @@ struct MultiPeakStoryView: View {
                     .scaledToFill()
                     .frame(width: 1080, height: 1920)
                     .clipped()
-                LinearGradient(
-                    colors: [Color.black.opacity(0.25), Color.black.opacity(0.85)],
-                    startPoint: .top, endPoint: .bottom
-                )
             } else {
                 LinearGradient(
                     colors: [Color(red: 0.05, green: 0.08, blue: 0.1), Color(red: 0.02, green: 0.15, blue: 0.12)],
                     startPoint: .topLeading, endPoint: .bottomTrailing
                 )
             }
+
+            LinearGradient(
+                colors: [.clear, .clear, Color.black.opacity(0.6)],
+                startPoint: .top, endPoint: .bottom
+            )
         }
         .ignoresSafeArea()
     }
 
-    // MARK: - Заголовок
+    // MARK: - Верхний правый угол: лого + суммарные дистанция/набор/время + трек всех пиков
 
-    private var header: some View {
-        VStack(spacing: 16) {
+    private var routeStatsOverlay: some View {
+        VStack(alignment: .trailing, spacing: 16) {
+            HStack(spacing: 8) {
+                Image(systemName: "mountain.2.fill")
+                    .font(.system(size: 18, weight: .black))
+                Text("CORD")
+                    .font(.system(size: 30, weight: .black))
+                    .tracking(3)
+            }
+            .foregroundColor(.white)
+
+            VStack(alignment: .trailing, spacing: 14) {
+                statLine(label: "ДИСТАНЦИЯ", value: formattedDistance)
+                statLine(label: "НАБОР ВЫСОТЫ", value: "\(stats.totalElevationGain) м")
+                statLine(label: "ВРЕМЯ", value: formattedDuration)
+            }
+
+            if !routePoints.isEmpty {
+                ZStack {
+                    RoutePathShape(points: routePoints)
+                        .stroke(Color.white, style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                    RoutePathShape(points: routePoints)
+                        .stroke(Color(red: 0.99, green: 0.15, blue: 0.15), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                }
+                .frame(width: 220, height: 260)
+                .padding(.top, 4)
+            }
+        }
+        .shadow(color: .black.opacity(0.55), radius: 10, y: 3)
+    }
+
+    private func statLine(label: String, value: String) -> some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            Text(label)
+                .font(.system(size: 17, weight: .bold))
+                .tracking(1.5)
+                .foregroundColor(.white.opacity(0.9))
+            Text(value)
+                .font(.system(size: 42, weight: .heavy))
+                .foregroundColor(.white)
+        }
+    }
+
+    // MARK: - Список пиков (низ слева, без карточки)
+
+    private var peaksInfo: some View {
+        VStack(alignment: .leading, spacing: 10) {
             Text("ТРАВЕРС ЗАВЕРШЁН")
-                .font(.system(size: 26, weight: .heavy))
-                .tracking(5)
+                .font(.system(size: 20, weight: .heavy))
+                .tracking(4)
                 .foregroundColor(accent)
 
             Text("\(peaks.count) ПИКОВ ЗА ДЕНЬ")
-                .font(.system(size: 56, weight: .black))
+                .font(.system(size: 40, weight: .black))
                 .foregroundColor(.white)
-                .multilineTextAlignment(.center)
-                .shadow(color: .black.opacity(0.4), radius: 10, y: 4)
-        }
-    }
 
-    // MARK: - Таймлайн
-
-    private var timeline: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(peaks.enumerated()), id: \.element.id) { index, peak in
-                HStack(alignment: .top, spacing: 20) {
-                    VStack(spacing: 0) {
-                        Circle()
-                            .fill(accent)
-                            .frame(width: 18, height: 18)
-                            .overlay(Circle().stroke(Color.white.opacity(0.6), lineWidth: 2))
-                        if index < peaks.count - 1 {
-                            Rectangle()
-                                .fill(Color.white.opacity(0.25))
-                                .frame(width: 2)
-                                .frame(minHeight: 46)
-                        }
-                    }
-                    .padding(.top, 6)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(peak.name)
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(.white)
-                        HStack(spacing: 10) {
-                            Text("\(peak.elevation) м")
-                                .foregroundColor(accent)
-                                .fontWeight(.semibold)
-                            Text(timeString(peak.reachedTimestamp))
-                                .foregroundColor(.white.opacity(0.5))
-                        }
-                        .font(.system(size: 18))
-                    }
-                    .padding(.bottom, 22)
-
-                    Spacer()
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(peaks) { peak in
+                    Text("\(peak.name) · \(peak.elevation) м")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.85))
+                        .lineLimit(1)
                 }
             }
+            .padding(.top, 4)
         }
-        .padding(20)
-        .background(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(Color.white.opacity(0.15), lineWidth: 1)
-        )
-        // При 6 пиках карточка становится высокой — таймлайн ужимает Spacer ниже.
-        // Если понадобится страховка от переполнения холста 1920pt, можно добавить
-        // .frame(maxHeight: 900) и убрать лишние отступы у statsCard/header.
+        .shadow(color: .black.opacity(0.5), radius: 8, y: 3)
     }
 
-    // MARK: - Плашка статистики
+    // MARK: - Общий трек всех маршрутов за день
 
-    private var statsCard: some View {
-        HStack(spacing: 0) {
-            statItem(icon: "clock.fill", value: formattedDuration, label: "ВРЕМЯ")
-            divider
-            statItem(icon: "arrow.up.right", value: "\(stats.totalElevationGain) м", label: "НАБОР")
-            divider
-            statItem(icon: "point.topleft.down.curvedto.point.bottomright.up", value: formattedDistance, label: "ДИСТАНЦИЯ")
+    private var routePoints: [CGPoint] {
+        let allCoordinates = peaks.flatMap { peak in
+            TrailsData.all.first(where: { $0.targetPeakName == peak.name })?.lineCoordinates ?? []
         }
-        .padding(.vertical, 30)
-        .background(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .stroke(Color.white.opacity(0.18), lineWidth: 1)
-        )
-        .padding(.top, 24)
-        .padding(.bottom, 24)
-    }
-
-    private func statItem(icon: String, value: String, label: String) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 22))
-                .foregroundColor(accent)
-            Text(value)
-                .font(.system(size: 26, weight: .bold))
-                .foregroundColor(.white)
-            Text(label)
-                .font(.system(size: 13, weight: .semibold))
-                .tracking(2)
-                .foregroundColor(.white.opacity(0.55))
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var divider: some View {
-        Rectangle().fill(Color.white.opacity(0.15)).frame(width: 1, height: 50)
+        return RouteSketch.normalizedPoints(from: allCoordinates)
     }
 
     // MARK: - Форматирование
-
-    private func timeString(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
-    }
 
     private var formattedDuration: String {
         let hours = Int(stats.totalDuration) / 3600

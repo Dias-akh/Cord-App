@@ -44,7 +44,7 @@ struct MarketplaceDetailSheet: View {
                     
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text(item.category == "tour" ? L10n.t("store.serviceTour") : L10n.t("store.gearUpper"))
+                            Text(item.category.lowercased() == "tour" ? L10n.t("store.serviceTour") : L10n.t("store.gearUpper"))
                                 .font(.system(size: 11, weight: .bold))
                                 .foregroundColor(Color(red: 0.2, green: 0.8, blue: 0.5))
                                 .padding(.horizontal, 10)

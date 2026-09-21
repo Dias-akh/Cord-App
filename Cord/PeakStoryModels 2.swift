@@ -12,9 +12,51 @@ struct ConqueredPeak: Identifiable, Codable, Equatable {
     let latitude: Double
     let longitude: Double
     let reachedTimestamp: Date
+    var sessionDistance: Double = 0
+    var sessionElevationGain: Int = 0
+    var sessionDuration: TimeInterval = 0
 
     var coordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        elevation: Int,
+        latitude: Double,
+        longitude: Double,
+        reachedTimestamp: Date,
+        sessionDistance: Double = 0,
+        sessionElevationGain: Int = 0,
+        sessionDuration: TimeInterval = 0
+    ) {
+        self.id = id
+        self.name = name
+        self.elevation = elevation
+        self.latitude = latitude
+        self.longitude = longitude
+        self.reachedTimestamp = reachedTimestamp
+        self.sessionDistance = sessionDistance
+        self.sessionElevationGain = sessionElevationGain
+        self.sessionDuration = sessionDuration
+    }
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id) ?? UUID().uuidString
+        name = try container.decode(String.self, forKey: .name)
+        elevation = try container.decode(Int.self, forKey: .elevation)
+        latitude = try container.decode(Double.self, forKey: .latitude)
+        longitude = try container.decode(Double.self, forKey: .longitude)
+        reachedTimestamp = try container.decode(Date.self, forKey: .reachedTimestamp)
+        sessionDistance = try container.decodeIfPresent(Double.self, forKey: .sessionDistance) ?? 0
+        sessionElevationGain = try container.decodeIfPresent(Int.self, forKey: .sessionElevationGain) ?? 0
+        sessionDuration = try container.decodeIfPresent(TimeInterval.self, forKey: .sessionDuration) ?? 0
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, elevation, latitude, longitude, reachedTimestamp
+        case sessionDistance, sessionElevationGain, sessionDuration
     }
 }
 
@@ -28,22 +70,23 @@ struct HikeSession: Codable, Equatable {
 
     var isMultiPeak: Bool { peaks.count > 1 }
 
-    static func build(from peaks: [ConqueredPeak], distance: Double, elevationGain: Int, duration: TimeInterval) -> HikeSession {
-        HikeSession(
-            peaks: peaks.sorted { $0.reachedTimestamp < $1.reachedTimestamp },
-            totalDistance: distance,
-            totalElevationGain: elevationGain,
-            totalDuration: duration
+    static func build(from peaks: [ConqueredPeak]) -> HikeSession {
+        let sorted = peaks.sorted { $0.reachedTimestamp < $1.reachedTimestamp }
+        let last = sorted.last
+        let elevationFromNames = sorted.reduce(0) { $0 + $1.elevation }
+
+        return HikeSession(
+            peaks: sorted,
+            totalDistance: last?.sessionDistance ?? 0,
+            totalElevationGain: max(elevationFromNames, last?.sessionElevationGain ?? 0),
+            totalDuration: last?.sessionDuration ?? 0
         )
+    
     }
 }
 
 // MARK: - PeakStoryDataStore
 
-/// Лёгкое локальное хранилище покорённых пиков (UserDefaults + Codable).
-/// В продакшене замените на CoreData/SwiftData, если у вас уже есть модель восхождений —
-/// тогда просто адаптируйте `peaksInLast24Hours(from:)` под ваш существующий источник данных
-/// (например, `viewModel.currentUserData?["conqueredPeaks"]` из ProfileView.swift).
 final class PeakStoryDataStore {
     static let shared = PeakStoryDataStore()
     private let defaultsKey = "conqueredPeaksLog"
@@ -87,24 +130,20 @@ final class PeakStoryDataStore {
 
 // MARK: - Разбор высоты из названия пика
 
-/// Твои пики на карте (`MainMapView.swift`) не хранят высоту отдельным полем —
-/// она "зашита" в название: "Пик Талгар 5017 м", "Гора Фурманова 3053м".
-/// Эта утилита достаёт число из названия, если оно там есть.
 enum PeakElevationParser {
-    /// Возвращает высоту в метрах, найденную в названии, или nil, если чисел нет
-    /// (например, "Поляна Терра" или "Большое Алматинское Озеро").
+   
     static func parse(from name: String) -> Int? {
         let digits = name.unicodeScalars.reduce(into: "") { partial, scalar in
             if CharacterSet.decimalDigits.contains(scalar) {
                 partial.unicodeScalars.append(scalar)
             } else if !partial.isEmpty {
-                partial.append(" ") // разделяем группы цифр пробелом
+                partial.append(" ")
             }
         }
         let candidates = digits
             .split(separator: " ")
             .compactMap { Int($0) }
-            .filter { $0 >= 500 && $0 <= 9000 } // отсекаем случайные короткие числа
+            .filter { $0 >= 500 && $0 <= 9000 }
 
         return candidates.max()
     }

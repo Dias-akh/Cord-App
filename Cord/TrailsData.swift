@@ -305,7 +305,7 @@ enum TrailsData {
             endCoordinate: CLLocationCoordinate2D(latitude: 43.214486, longitude: 77.871342),
             gpxFileName: "test",
             distanceKm: 0.02,
-            timeBadge: "Подъем 10-11 minutes"
+            timeBadge: "Подъем 3 minutes"
         )
 
     ]

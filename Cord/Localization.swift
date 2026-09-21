@@ -202,6 +202,8 @@ enum L10n {
         "peak.takePhoto": [.russian: "Сделать фото", .english: "Take photo"],
         "peak.defaultBackground": [.russian: "Стандартный фон", .english: "Default background"],
         "story.shareToInstagram": [.russian: "Поделиться в Instagram", .english: "Share to Instagram"],
+        "story.savedToGallery": [.russian: "Сохранено в галерею", .english: "Saved to gallery"],
+        
         "story.savedOffline": [.russian: "Карточка сохранена! Мы напомним выложить её, когда вы снова окажетесь в сети.", .english: "Card saved! We'll remind you to post it once you're back online."],
         
         "story.pushTitle": [.russian: "Снова на связи!", .english: "Back online!"],

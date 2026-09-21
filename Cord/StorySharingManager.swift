@@ -7,7 +7,7 @@ import Combine
 
 
 struct PendingStoryShare: Codable {
-    let imageFileName: String   // имя файла в Documents
+    let imageFileName: String   
     let createdAt: Date
     let isMultiPeak: Bool
 }
@@ -77,7 +77,7 @@ final class StorySharingManager: NSObject, ObservableObject {
     }
 
     
-    /// Текст плашки "Карточка сохранена! Мы напомним выложить её, когда вы спуститесь к сети"
+    
     var offlineSavedMessage: String {
         L10n.t("story.savedOffline")
     }
@@ -92,7 +92,6 @@ final class StorySharingManager: NSObject, ObservableObject {
                 let wasAvailable = self.isNetworkAvailable
                 self.isNetworkAvailable = available
 
-                // Переход offline -> online при наличии отложенной карточки
                 if !wasAvailable, available, self.pendingShare != nil {
                     self.notifyStoryReadyToShare()
                 }
@@ -114,8 +113,8 @@ final class StorySharingManager: NSObject, ObservableObject {
             guard granted else { return }
 
             let content = UNMutableNotificationContent()
-            content.title = L10n.t("story.pushTitle")   // например "Снова на связи!"
-            content.body = L10n.t("story.pushBody")      // например "Карточка похода готова к публикации"
+            content.title = L10n.t("story.pushTitle")
+            content.body = L10n.t("story.pushBody")
             content.sound = .default
             content.userInfo = ["action": "shareStory"]
 
@@ -130,9 +129,6 @@ final class StorySharingManager: NSObject, ObservableObject {
 
     // MARK: - Шеринг в Instagram Stories
 
-    /// Публикует сохранённую карточку через нативный интент Instagram Stories.
-    /// ВАЖНО: требует добавить "instagram-stories" в LSApplicationQueriesSchemes в Info.plist
-    /// (см. INTEGRATION.md).
     func shareToInstagramStories() {
         guard let pending = pendingShare else { return }
         let url = documentsURL.appendingPathComponent(pending.imageFileName)
