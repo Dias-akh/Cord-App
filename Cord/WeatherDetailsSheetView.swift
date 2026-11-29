@@ -15,29 +15,31 @@ private enum WX {
 
     static func visibility(_ v: Double?) -> String {
         guard let v else { return "—" }
-        return v >= 10 ? String(format: "%.0f км", v) : String(format: "%.1f км", v)
+        let number = String(format: v >= 10 ? "%.0f" : "%.1f", v)
+        return number + " " + L10n.t("unit.km")
     }
 
     static func uvLevel(_ v: Double?) -> (text: String, color: Color)? {
         guard let v else { return nil }
         switch Int(v.rounded()) {
-        case ..<3:    return ("низкий", .green)
-        case 3...5:   return ("умеренный", .yellow)
-        case 6...7:   return ("высокий", .orange)
-        case 8...10:  return ("очень высокий", .red)
-        default:      return ("экстремальный", .purple)
+        case ..<3:    return (L10n.t("weather.uv.low"), .green)
+        case 3...5:   return (L10n.t("weather.uv.moderate"), .yellow)
+        case 6...7:   return (L10n.t("weather.uv.high"), .orange)
+        case 8...10:  return (L10n.t("weather.uv.veryHigh"), .red)
+        default:      return (L10n.t("weather.uv.extreme"), .purple)
         }
     }
 
     static func compass(_ degrees: Double) -> String {
-        let names = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
+        let names = L10n.t("weather.compass").components(separatedBy: "|")
         let n = (degrees.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-        return names[Int((n + 22.5) / 45) % 8]
+        let index = Int((n + 22.5) / 45) % 8
+        return names.indices.contains(index) ? names[index] : ""
     }
 
     static func daylight(_ minutes: Int?) -> String {
         guard let m = minutes else { return "—" }
-        return "\(m / 60) ч \(m % 60) мин"
+        return L10n.formatted("weather.daylight", m / 60, m % 60)
     }
 }
 
@@ -99,11 +101,11 @@ struct WeatherDetailsSheetView: View {
     private var uvFootnote: String {
         var s = ""
         if uvBoostPercent > 0 {
-            s += "УФ скорректирован на высоту пика: +\(uvBoostPercent)% к данным модели (оценка, ~10% на 1000 м). "
+            s += L10n.formatted("weather.uvFootnote.boosted", uvBoostPercent)
         } else {
-            s += "Данные модели, без поправки на высоту. "
+            s += L10n.t("weather.uvFootnote.plain")
         }
-        s += "На снегу и ледниках реальный УФ может быть заметно выше: свежий снег отражает до 80% излучения."
+        s += L10n.t("weather.uvFootnote.snow")
         return s
     }
     // ↑↑↑ конец вставки ↑↑↑
@@ -120,10 +122,10 @@ struct WeatherDetailsSheetView: View {
                 dayChips
 
                 if let day {
-                    section("Температура по часам") {
+                    section(L10n.t("weather.tempByHour")) {
                         WeatherHourStrip(kind: .temp, day: day, currentHour: currentHour, selectedHour: $selectedHour)
                     }
-                    section("УФ-индекс по часам") {
+                    section(L10n.t("weather.uvByHour")) {
                         WeatherHourStrip(kind: .uv, day: day, currentHour: currentHour, selectedHour: $selectedHour)
                         Text(uvFootnote)
                             .font(.caption2)
@@ -153,7 +155,7 @@ struct WeatherDetailsSheetView: View {
                         VStack(spacing: 1) {
                             Text(d.label).font(.caption.bold())
                             if idx == todayIndex {
-                                Text("сегодня").font(.system(size: 9))
+                                Text(L10n.t("weather.today")).font(.system(size: 9))
                             }
                         }
                         .foregroundColor(idx == selectedDayIndex ? .black : .white)
@@ -183,15 +185,15 @@ struct WeatherDetailsSheetView: View {
 
     @ViewBuilder
     private func cards(for p: HourlyPoint?) -> some View {
-        WeatherInfoCard(title: "Ощущается как") {
+        WeatherInfoCard(title: L10n.t("weather.feelsLike")) {
             Text(WX.deg(p?.feelsLike)).font(.title2.bold())
         }
 
-        WeatherInfoCard(title: "Влажность") {
+        WeatherInfoCard(title: L10n.t("weather.humidity")) {
             Text(WX.val(p?.humidity, "%.0f", "%")).font(.title2.bold())
         }
 
-        WeatherInfoCard(title: "Ветер") {
+        WeatherInfoCard(title: L10n.t("weather.wind")) {
             HStack(spacing: 8) {
                 if let dir = p?.windDir {
                     Image(systemName: "arrow.up")
@@ -199,8 +201,8 @@ struct WeatherDetailsSheetView: View {
                         .rotationEffect(.degrees(dir + 180))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(WX.val(p?.windSpeed, "%.1f", " м/с")).font(.headline)
-                    Text("порывы " + WX.val(p?.windGust, "%.1f", " м/с"))
+                    Text(WX.val(p?.windSpeed, "%.1f", " " + L10n.t("unit.ms"))).font(.headline)
+                    Text(L10n.t("weather.gusts") + " " + WX.val(p?.windGust, "%.1f", " " + L10n.t("unit.ms")))
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.6))
                     if let dir = p?.windDir {
@@ -210,11 +212,11 @@ struct WeatherDetailsSheetView: View {
             }
         }
 
-        WeatherInfoCard(title: "Видимость") {
+        WeatherInfoCard(title: L10n.t("weather.visibility")) {
             Text(WX.visibility(p?.visibilityKm)).font(.title2.bold())
         }
 
-        WeatherInfoCard(title: "УФ-индекс") {
+        WeatherInfoCard(title: L10n.t("weather.uvIndex")) {
             let level = WX.uvLevel(p?.uv)
             HStack(spacing: 6) {
                 Text(WX.val(p?.uv, "%.0f")).font(.title2.bold())
@@ -228,18 +230,18 @@ struct WeatherDetailsSheetView: View {
     }
 
     private func sunCard(for d: DayDetails) -> some View {
-        WeatherInfoCard(title: "Солнце") {
+        WeatherInfoCard(title: L10n.t("weather.sun")) {
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("↑ восход").font(.caption2).foregroundColor(.white.opacity(0.6))
+                    Text("↑ " + L10n.t("weather.sunrise")).font(.caption2).foregroundColor(.white.opacity(0.6))
                     Text(d.sunrise ?? "—").font(.headline)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("↓ закат").font(.caption2).foregroundColor(.white.opacity(0.6))
+                    Text("↓ " + L10n.t("weather.sunset")).font(.caption2).foregroundColor(.white.opacity(0.6))
                     Text(d.sunset ?? "—").font(.headline)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("световой день").font(.caption2).foregroundColor(.white.opacity(0.6))
+                    Text(L10n.t("weather.daylightLabel")).font(.caption2).foregroundColor(.white.opacity(0.6))
                     Text(WX.daylight(d.daylightMinutes)).font(.headline)
                 }
             }
@@ -317,7 +319,7 @@ private struct WeatherHourStrip: View {
                 Text(WX.deg(p.temp))
                     .font(.subheadline.bold())
                     .foregroundColor(.white)
-                Text("ощущается " + WX.deg(p.feelsLike))
+                Text(L10n.t("weather.feelsShort") + " " + WX.deg(p.feelsLike))
                     .font(.system(size: 9))
                     .foregroundColor(.white.opacity(0.55))
                     .lineLimit(1)

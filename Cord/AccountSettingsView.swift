@@ -331,7 +331,7 @@ struct AccountSettingsView: View {
         
         Auth.auth().sendPasswordReset(withEmail: email) { error in
             if let error = error {
-                resetAlertMessage = "Ошибка: \(error.localizedDescription)"
+                resetAlertMessage = L10n.formatted("error.generic", error.localizedDescription)
             } else {
                 resetAlertMessage = L10n.formatted("settings.passwordResetSent", email)
             }

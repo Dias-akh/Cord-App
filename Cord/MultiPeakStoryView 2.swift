@@ -71,9 +71,9 @@ struct MultiPeakStoryView: View {
             .foregroundColor(.white)
 
             VStack(alignment: .trailing, spacing: 14) {
-                statLine(label: "ДИСТАНЦИЯ", value: formattedDistance)
-                statLine(label: "НАБОР ВЫСОТЫ", value: "\(stats.totalElevationGain) м")
-                statLine(label: "ВРЕМЯ", value: formattedDuration)
+                statLine(label: L10n.t("story.distance"), value: formattedDistance)
+                statLine(label: L10n.t("story.elevationGain"), value: L10n.formatted("map.meters", stats.totalElevationGain))
+                statLine(label: L10n.t("story.time"), value: formattedDuration)
             }
 
             if !routePoints.isEmpty {
@@ -106,18 +106,18 @@ struct MultiPeakStoryView: View {
 
     private var peaksInfo: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ТРАВЕРС ЗАВЕРШЁН")
+            Text(L10n.t("story.traverseComplete"))
                 .font(.system(size: 20, weight: .heavy))
                 .tracking(4)
                 .foregroundColor(accent)
 
-            Text("\(peaks.count) ПИКОВ ЗА ДЕНЬ")
+            Text(L10n.formatted("story.peaksPerDay", peaks.count))
                 .font(.system(size: 40, weight: .black))
                 .foregroundColor(.white)
 
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(peaks) { peak in
-                    Text("\(peak.name) · \(peak.elevation) м")
+                    Text(L10n.place(peak.name) + " · " + L10n.formatted("map.meters", peak.elevation))
                         .font(.system(size: 18, weight: .semibold))
                         .foregroundColor(.white.opacity(0.85))
                         .lineLimit(1)
@@ -142,11 +142,11 @@ struct MultiPeakStoryView: View {
     private var formattedDuration: String {
         let hours = Int(stats.totalDuration) / 3600
         let minutes = (Int(stats.totalDuration) % 3600) / 60
-        return String(format: "%dч %02dм", hours, minutes)
+        return L10n.formatted("story.durationFormat", hours, minutes)
     }
 
     private var formattedDistance: String {
-        String(format: "%.1f км", stats.totalDistance / 1000)
+        L10n.formatted("map.km", stats.totalDistance / 1000)
     }
 }
 

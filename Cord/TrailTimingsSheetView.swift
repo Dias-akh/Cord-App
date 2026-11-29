@@ -28,7 +28,7 @@ struct TrailTimingsSheetView: View {
                     }
                 }
             }
-            .navigationTitle("Тайминги маршрута")
+            .navigationTitle(L10n.t("timings.routeTitle"))
             .navigationBarTitleDisplayMode(.inline)
         }
     }

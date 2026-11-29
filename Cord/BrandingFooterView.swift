@@ -19,7 +19,7 @@ struct BrandingFooterView: View {
                         .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
                 }
-                Text("Записано в \(appName)")
+                Text(L10n.formatted("branding.recordedIn", appName))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(.white.opacity(0.6))
             }

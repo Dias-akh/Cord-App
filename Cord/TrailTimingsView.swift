@@ -14,7 +14,7 @@ struct TrailTimingsView: View {
             ScrollViewReader { proxy in
                 List {
                     if route.timingPoints.isEmpty {
-                        Text("Для этого маршрута пока нет точек с таймингами.")
+                        Text(L10n.t("timings.noPoints"))
                             .foregroundColor(.secondary)
                     }
 
@@ -22,7 +22,7 @@ struct TrailTimingsView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(point.title)
                                 .font(.subheadline.bold())
-                            TextField("напр. 09:30 – 10:00", text: bindingFor(point))
+                            TextField(L10n.t("timings.placeholder"), text: bindingFor(point))
                                 .textFieldStyle(.roundedBorder)
                         }
                         .padding(.vertical, 4)
@@ -52,7 +52,7 @@ struct TrailTimingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Готово") { dismiss() }
+                    Button(L10n.t("common.done")) { dismiss() }
                         .bold()
                 }
             }

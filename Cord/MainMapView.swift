@@ -1178,7 +1178,7 @@ struct MainMapView: View {
                     }) {
                         HStack(spacing: 6) {
                             Image(systemName: "clock.fill")
-                            Text("Посмотреть тайминги")
+                            Text(L10n.t("map.viewTimings"))
                         }
                         .font(.caption.bold())
                         .foregroundColor(.white)
@@ -1197,7 +1197,7 @@ struct MainMapView: View {
                             }
                         }) {
                             HStack(spacing: 4) {
-                                Text(isTrailDescriptionExpanded ? "Свернуть" : "Подробнее")
+                                Text(isTrailDescriptionExpanded ? L10n.t("common.collapse") : L10n.t("common.more"))
                                     .font(.caption.bold())
                                 Image(systemName: isTrailDescriptionExpanded ? "chevron.up" : "chevron.down")
                                     .font(.caption2.bold())
@@ -1372,7 +1372,7 @@ struct MainMapView: View {
                     }) {
                         HStack(spacing: 6) {
                             Image(systemName: "info.circle")
-                            Text("Подробнее")
+                            Text(L10n.t("common.more"))
                             Image(systemName: "chevron.right")
                         }
                         .font(.caption.bold())
@@ -1424,7 +1424,7 @@ struct MainMapView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("В пути")
+                    Text(L10n.t("map.inProgress"))
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.6))
                     Text(route.localizedName)
@@ -1443,15 +1443,15 @@ struct MainMapView: View {
                     Text(route.localizedDurationText)
                         .font(.subheadline.bold())
                         .foregroundColor(.white)
-                    Text("время в пути")
+                    Text(L10n.t("map.travelTime"))
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.6))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(String(format: "%.1f км", route.distanceKm))
+                    Text(L10n.formatted("map.km", route.distanceKm))
                         .font(.subheadline.bold())
                         .foregroundColor(.white)
-                    Text("расстояние")
+                    Text(L10n.t("map.distance"))
                         .font(.caption2)
                         .foregroundColor(.white.opacity(0.6))
                 }
@@ -1464,7 +1464,7 @@ struct MainMapView: View {
                 if isConquered {
                     HStack(spacing: 6) {
                         Image(systemName: "checkmark.seal.fill")
-                        Text("Покорено")
+                        Text(L10n.t("map.conquered"))
                     }
                     .font(.caption.bold())
                     .foregroundColor(accentGreen)
@@ -1494,7 +1494,7 @@ struct MainMapView: View {
                     }) {
                         HStack(spacing: 6) {
                             Image(systemName: "mountain.2.fill")
-                            Text("Покорить пик")
+                            Text(L10n.t("map.conquerPeak"))
                         }
                         .font(.caption.bold())
                         .foregroundColor(.white)

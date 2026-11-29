@@ -314,7 +314,7 @@ class AuthViewModel: ObservableObject {
             
             if let error = error {
                 DispatchQueue.main.async {
-                    self.errorMessage = "Ошибка обновления профиля: \(error.localizedDescription)"
+                    self.errorMessage = L10n.formatted("error.profileUpdate", error.localizedDescription)
                     self.authState = .unauthenticated
                 }
                 return
@@ -364,7 +364,7 @@ class AuthViewModel: ObservableObject {
             guard let self = self else { return }
             
             if let error = error {
-                DispatchQueue.main.async { self.errorMessage = "Ошибка проверки никнейма: \(error.localizedDescription)" }
+                DispatchQueue.main.async { self.errorMessage = L10n.formatted("error.nicknameCheck", error.localizedDescription) }
                 return
             }
             
@@ -397,7 +397,7 @@ class AuthViewModel: ObservableObject {
                 
                 self.db.collection("users").document(userId).setData(userData) { error in
                     if let error = error {
-                        DispatchQueue.main.async { self.errorMessage = "Ошибка сохранения данных: \(error.localizedDescription)" }
+                        DispatchQueue.main.async { self.errorMessage = L10n.formatted("error.dataSave", error.localizedDescription) }
                         return
                     }
                     print("Пользователь \(self.username) успешно зарегистрирован!")
@@ -442,7 +442,7 @@ class AuthViewModel: ObservableObject {
                 self.errorMessage = ""
             }
         } catch let error {
-            DispatchQueue.main.async { self.errorMessage = "Ошибка при выходе: \(error.localizedDescription)" }
+            DispatchQueue.main.async { self.errorMessage = L10n.formatted("error.signOut", error.localizedDescription) }
         }
     }
     
@@ -536,7 +536,7 @@ class AuthViewModel: ObservableObject {
             guard let self = self else { return }
             
             if let error = error {
-                completion(false, "Ошибка поиска: \(error.localizedDescription)")
+                completion(false, L10n.formatted("error.search", error.localizedDescription))
                 return
             }
             
@@ -574,7 +574,7 @@ class AuthViewModel: ObservableObject {
                     
                     self.db.collection("friend_requests").addDocument(data: requestData) { error in
                         if let error = error {
-                            completion(false, "Не удалось отправить запрос: \(error.localizedDescription)")
+                            completion(false, L10n.formatted("error.requestSend", error.localizedDescription))
                         } else {
                             completion(true, L10n.formatted("friends.requestSent", cleanedUsername))
                         }
@@ -637,7 +637,7 @@ class AuthViewModel: ObservableObject {
         
         batch.commit { error in
             if let error = error {
-                completion(false, "Ошибка подтверждения: \(error.localizedDescription)")
+                completion(false, L10n.formatted("error.confirm", error.localizedDescription))
             } else {
                 completion(true, L10n.t("friends.accepted"))
             }
