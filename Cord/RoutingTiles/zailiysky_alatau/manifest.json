@@ -1,0 +1,265 @@
+{
+  "format": "CRDG",
+  "format_version": "1.0",
+  "generator": "cordgraph 1.0.0",
+  "region": {
+    "name": "zailiysky_alatau",
+    "title": "Заилийский Алатау",
+    "bbox": [
+      75.4,
+      42.6,
+      78.9,
+      43.6
+    ]
+  },
+  "dataset_id": "c41de9bac7e0c79b",
+  "osm_timestamp": "2026-12-05T21:22:02Z",
+  "build_timestamp": "2026-12-06T14:16:05Z",
+  "osm_sources": [
+    {
+      "file": "kazakhstan-latest.osm.pbf",
+      "timestamp": "2026-12-05T21:22:02Z"
+    }
+  ],
+  "dem_sources": [
+    "copernicus30",
+    "srtm1_skadi"
+  ],
+  "params": {
+    "max_edge_length_m": 400.0,
+    "hysteresis_m": 5.0,
+    "sample_step_m": 15.0,
+    "grade_window_m": 60.0,
+    "grid_size": 128,
+    "highway": [
+      "bridleway",
+      "cycleway",
+      "footway",
+      "living_street",
+      "path",
+      "pedestrian",
+      "primary",
+      "primary_link",
+      "residential",
+      "road",
+      "secondary",
+      "secondary_link",
+      "service",
+      "steps",
+      "tertiary",
+      "tertiary_link",
+      "track",
+      "unclassified",
+      "via_ferrata"
+    ]
+  },
+  "tiles": [
+    {
+      "name": "E075_N42",
+      "tile_id": 47775,
+      "lon": 75,
+      "lat": 42,
+      "bbox": [
+        75,
+        42,
+        76,
+        43
+      ],
+      "file": "E075_N42.crdg",
+      "size": 780824,
+      "sha256": "786b23c5d9b7ad019c9fd2487705420a0e12f2ec1851ab4d079659a4d4b538a2",
+      "compressed": {
+        "file": "E075_N42.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 372576,
+        "sha256": "c512b4be75824d71e147dd8fbaa960542b5e5ca12025c226f18e51144b55943a"
+      },
+      "nodes": 5062,
+      "edges": 5916
+    },
+    {
+      "name": "E076_N42",
+      "tile_id": 47776,
+      "lon": 76,
+      "lat": 42,
+      "bbox": [
+        76,
+        42,
+        77,
+        43
+      ],
+      "file": "E076_N42.crdg",
+      "size": 310688,
+      "sha256": "e90d1e52c30859e08835f504b19dbf8e8f7506c77e271411444a0d2b3fcb2788",
+      "compressed": {
+        "file": "E076_N42.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 158049,
+        "sha256": "5be790c59e3d76feba7cf3d56597d43f65db39c78fbab91a67c2a0a899b31d7a"
+      },
+      "nodes": 1104,
+      "edges": 1149
+    },
+    {
+      "name": "E077_N42",
+      "tile_id": 47777,
+      "lon": 77,
+      "lat": 42,
+      "bbox": [
+        77,
+        42,
+        78,
+        43
+      ],
+      "file": "E077_N42.crdg",
+      "size": 126440,
+      "sha256": "a5925d037249247839110dcbd632eea249d86235232e57e73822ade3989cb9d7",
+      "compressed": {
+        "file": "E077_N42.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 41574,
+        "sha256": "b2a85674ca35773fa515efaff98720c1a833de3fa396e48a63710a06920fd9cf"
+      },
+      "nodes": 249,
+      "edges": 241
+    },
+    {
+      "name": "E078_N42",
+      "tile_id": 47778,
+      "lon": 78,
+      "lat": 42,
+      "bbox": [
+        78,
+        42,
+        79,
+        43
+      ],
+      "file": "E078_N42.crdg",
+      "size": 238040,
+      "sha256": "36273694386ed177429a2785227ac0b1393aea407a1507033e2b03021d7b3d3c",
+      "compressed": {
+        "file": "E078_N42.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 105984,
+        "sha256": "d419a82007ffd533880a3019b2a6685f87d19e20f653df3e843ccb0221add8c0"
+      },
+      "nodes": 1087,
+      "edges": 1120
+    },
+    {
+      "name": "E075_N43",
+      "tile_id": 48135,
+      "lon": 75,
+      "lat": 43,
+      "bbox": [
+        75,
+        43,
+        76,
+        44
+      ],
+      "file": "E075_N43.crdg",
+      "size": 1308984,
+      "sha256": "9a28b1df69c0f22ddaeb18a92b09d7cef05f504c0479e9c317852a8f929838a7",
+      "compressed": {
+        "file": "E075_N43.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 643916,
+        "sha256": "1c86e422f5e5f3ac17d1a993d0a920d61fab45b5ad79f855f82f9ff43cb16917"
+      },
+      "nodes": 9304,
+      "edges": 10147
+    },
+    {
+      "name": "E076_N43",
+      "tile_id": 48136,
+      "lon": 76,
+      "lat": 43,
+      "bbox": [
+        76,
+        43,
+        77,
+        44
+      ],
+      "file": "E076_N43.crdg",
+      "size": 26283224,
+      "sha256": "3c111c4d030d6e0cdd7e1e67dc1a2b514a282a7ff4cbd1da5c71c5155dbac99d",
+      "compressed": {
+        "file": "E076_N43.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 12353342,
+        "sha256": "fc9b8985eb53ea7a4fc6828606e4c5abe6af37d1c01a66d220d62a2d4e47d132"
+      },
+      "nodes": 173886,
+      "edges": 222600
+    },
+    {
+      "name": "E077_N43",
+      "tile_id": 48137,
+      "lon": 77,
+      "lat": 43,
+      "bbox": [
+        77,
+        43,
+        78,
+        44
+      ],
+      "file": "E077_N43.crdg",
+      "size": 10889544,
+      "sha256": "c2f10d1f9d3754fc0d31da881aae71e28cc53fe1870bf7a9b8a92fb8d600f7c8",
+      "compressed": {
+        "file": "E077_N43.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 5508427,
+        "sha256": "3b1616d6b5012904490d482c49ae9b91568b304656686a2eb33396d1f6294256"
+      },
+      "nodes": 67881,
+      "edges": 82874
+    },
+    {
+      "name": "E078_N43",
+      "tile_id": 48138,
+      "lon": 78,
+      "lat": 43,
+      "bbox": [
+        78,
+        43,
+        79,
+        44
+      ],
+      "file": "E078_N43.crdg",
+      "size": 2375128,
+      "sha256": "2edcbff225181becfb69c60ae2a14622dbcd408a67638c75259b11aba624a25e",
+      "compressed": {
+        "file": "E078_N43.crdg.deflate",
+        "encoding": "deflate-raw",
+        "size": 1218669,
+        "sha256": "cd9c73475703265f457fdce252fb6f9019825eafbd0df51785fb5c5c6f0f32af"
+      },
+      "nodes": 15662,
+      "edges": 17493
+    }
+  ],
+  "build_stats": {
+    "ways_highway": 690883,
+    "ways_rejected_filter": 19817,
+    "ways_outside": 536211,
+    "ways_kept": 134855,
+    "ways_duplicate": 0,
+    "vertices_missing_location": 0,
+    "tagged_nodes": 24423,
+    "hiking_route_ways": 2273,
+    "way_pieces": 134850,
+    "tile_border_crossings": 405,
+    "closed_loops_split": 384,
+    "long_edge_split_nodes": 43790,
+    "nodes": 274235,
+    "edges": 341135,
+    "vertices": 1438620,
+    "edges_crossing_tiles": 405,
+    "seconds": {
+      "osm": 19.5,
+      "graph_and_elevation": 13.5,
+      "write": 9.4
+    }
+  }
+}
