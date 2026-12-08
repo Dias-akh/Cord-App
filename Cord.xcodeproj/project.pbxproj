@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		179C83C82FFE67F9000FA40E /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 179C83C72FFE67F9000FA40E /* FirebaseAuth */; };
 		179C83CA2FFE67F9000FA40E /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 179C83C92FFE67F9000FA40E /* FirebaseFirestore */; };
+		ADD7227130C7F849003C5E14 /* CordRouting in Frameworks */ = {isa = PBXBuildFile; productRef = ADD7227030C7F849003C5E14 /* CordRouting */; };
+		ADD7227430C7F8E3003C5E14 /* CordRouting in Frameworks */ = {isa = PBXBuildFile; productRef = ADD7227330C7F8E3003C5E14 /* CordRouting */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -42,7 +44,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				179C83C82FFE67F9000FA40E /* FirebaseAuth in Frameworks */,
+				ADD7227130C7F849003C5E14 /* CordRouting in Frameworks */,
 				179C83CA2FFE67F9000FA40E /* FirebaseFirestore in Frameworks */,
+				ADD7227430C7F8E3003C5E14 /* CordRouting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -87,6 +91,8 @@
 			packageProductDependencies = (
 				179C83C72FFE67F9000FA40E /* FirebaseAuth */,
 				179C83C92FFE67F9000FA40E /* FirebaseFirestore */,
+				ADD7227030C7F849003C5E14 /* CordRouting */,
+				ADD7227330C7F8E3003C5E14 /* CordRouting */,
 			);
 			productName = Cord;
 			productReference = 171CA1482FD9405800F68CA0 /* Cord.app */;
@@ -118,6 +124,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				179C83C62FFE67F9000FA40E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				ADD7227230C7F8E3003C5E14 /* XCLocalSwiftPackageReference "../../Developer/cord-routing/CordRouting" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 171CA1492FD9405800F68CA0 /* Products */;
@@ -366,6 +373,13 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		ADD7227230C7F8E3003C5E14 /* XCLocalSwiftPackageReference "../../Developer/cord-routing/CordRouting" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../Developer/cord-routing/CordRouting";
+		};
+/* End XCLocalSwiftPackageReference section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		179C83C62FFE67F9000FA40E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -387,6 +401,14 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 179C83C62FFE67F9000FA40E /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		ADD7227030C7F849003C5E14 /* CordRouting */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CordRouting;
+		};
+		ADD7227330C7F8E3003C5E14 /* CordRouting */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = CordRouting;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

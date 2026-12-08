@@ -30,7 +30,8 @@ nonisolated struct RoutingDataset: Sendable, Hashable, Identifiable {
     /// Название региона из manifest (например, «Заилийский Алатау»).
     var title: String { manifest.region.title ?? manifest.region.name }
     var datasetID: String { manifest.datasetID }
-    var buildDate: Date? { manifest.buildTimestamp.flatMap { try? Date($0, strategy: .iso8601) } }
+    var buildDate: Date? { manifest.buildTimestamp.flatMap { try? Date($0, strategy: .iso8601) }
+    }
 
     /// Точка лежит в одном из тайлов набора. Тайлы покрывают 1°-клетки региона целиком (FORMAT.md §14),
     /// поэтому проверка по тайлу точнее, чем по bbox региона.

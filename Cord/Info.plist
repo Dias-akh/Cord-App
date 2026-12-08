@@ -12,6 +12,8 @@
     <string>Cord использует камеру, чтобы сделать фото на вершине для карточки</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Cord сохраняет карточку с вашим восхождением в галерею</string>
+    <key>CordRoutingTilesBaseURL</key>
+    <string></string>
     <key>LSApplicationQueriesSchemes</key>
     <array>
         <string>instagram-stories</string>

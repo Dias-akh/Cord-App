@@ -23,7 +23,8 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
 enum L10n {
     static func t(_ key: String) -> String {
-        translations[key]?[AppLanguage.current] ?? translations[key]?[.russian] ?? key
+        let entry = translations[key] ?? RoutingStrings.table[key]
+        return entry?[AppLanguage.current] ?? entry?[.russian] ?? key
     }
 
     static func formatted(_ key: String, _ arguments: CVarArg...) -> String {
@@ -286,6 +287,7 @@ enum L10n {
 
         "branding.recordedIn": [.russian: "Записано в %@", .english: "Recorded in %@", .kazakh: "%@-та жазылды"],
 
+        "weather.atCenter": [.russian: "Погода в этой точке", .english: "Weather at this point", .kazakh: "Осы нүктедегі ауа райы"],
         "weather.tempByHour": [.russian: "Температура по часам", .english: "Hourly temperature", .kazakh: "Сағаттық температура"],
         "weather.uvByHour": [.russian: "УФ-индекс по часам", .english: "Hourly UV index", .kazakh: "Сағаттық УК-индексі"],
         "weather.today": [.russian: "сегодня", .english: "today", .kazakh: "бүгін"],

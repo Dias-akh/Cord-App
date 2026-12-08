@@ -29,7 +29,10 @@ struct ContentView: View {
                     TabView {
                         MainMapView()
                             .tabItem { Label(L10n.t("tab.map"), systemImage: "map.fill") }
-                        
+
+                        RoutePlannerScreen()
+                            .tabItem { Label(L10n.t("routing.tab"), systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
+
                         StoreView(viewModel: viewModel)
                             .tabItem { Label(L10n.t("tab.store"), systemImage: "cart.fill") }
                         

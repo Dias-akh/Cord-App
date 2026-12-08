@@ -927,7 +927,15 @@ struct MainMapView: View {
                 .animation(.easeInOut(duration: 0.2), value: selectedPeak == nil)
                 .animation(.easeInOut(duration: 0.2), value: mapHeading)
             }
-            
+            .overlay(alignment: .bottomLeading) {
+                if selectedPeak == nil && !isTrailInProgress {
+                    MapCenterWeatherControl(center: mapCenterCoordinate)
+                        .padding(.leading, 16)
+                        .padding(.bottom, 140)
+                        .transition(.opacity)
+                }
+            }
+
             VStack(spacing: 0) {
                 if !isTrailInProgress {
                     searchBarView
@@ -1678,9 +1686,9 @@ struct PeakAnnotationView: View {
     private var iconSize: CGFloat {
         switch tier {
         case .major:
-            return 42
+            return 28
         case .medium:
-            return 40
+            return 24
         }
     }
     
@@ -1693,10 +1701,9 @@ struct PeakAnnotationView: View {
     
     var body: some View {
         VStack(spacing: 4) {
-            Image(imageName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: iconSize, height: iconSize)
+            CordPeakIcon(imageName: imageName, size: iconSize)
+                .frame(width: 40, height: 40) // область касания больше самого значка
+                .contentShape(Rectangle())
                 // .shadow(color: .white, radius: 5, x: 0, y: 0) // отключено ради FPS (blur на каждую аннотацию дорогой)
             
             Text(name)

@@ -8,6 +8,7 @@ struct RoutePlannerScreen: View {
     @StateObject private var planner: RoutePlanner
     @State private var camera: MapCameraPosition
     @State private var cameraDistance: Double = 40_000
+    @State private var mapCenter = CLLocationCoordinate2D(latitude: 43.158974, longitude: 77.058559)
     @State private var searchTarget: SearchTarget?
 
     struct SearchTarget: Identifiable { let id: UUID }
@@ -65,12 +66,23 @@ struct RoutePlannerScreen: View {
                 planner.mapCameraDidChange(distance: context.camera.distance)
                 if abs(context.camera.distance - cameraDistance) > 1000 { cameraDistance = context.camera.distance }
             }
+            .onMapCameraChange(frequency: .onEnd) { context in
+                mapCenter = context.camera.centerCoordinate
+            }
             .gesture(
                 SpatialTapGesture().onEnded { value in
                     planner.handleMapTap(at: value.location, proxy: proxy, places: RoutePlace.all)
                 },
                 including: planner.pickingStopID != nil ? .all : .subviews
             )
+        }
+        .overlay(alignment: .topLeading) {
+            if planner.pickingStopID == nil {
+                MapCenterWeatherControl(center: mapCenter)
+                    .padding(.leading, 12)
+                    .padding(.top, 8)
+                    .transition(.opacity)
+            }
         }
         .safeAreaInset(edge: .top) {
             if let id = planner.pickingStopID {
