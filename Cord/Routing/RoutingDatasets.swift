@@ -99,8 +99,15 @@ nonisolated final class RoutingDatasetStore: Sendable {
         var result: [RoutingDataset] = []
         if let bundledRoot {
             result += Self.datasets(in: bundledRoot, source: .bundled)
-        } else {
-            RoutingLog.logger.error("no bundled routing tiles folder '\(Self.bundledFolderName, privacy: .public)' in the app bundle")
+        }
+        // Фолбэк: папка RoutingTiles не сохранилась как folder reference, и ресурсы легли
+        // плоско в корень бандла (manifest.json и *.crdg прямо в .app) — читаем их оттуда.
+        if result.isEmpty, let resourceRoot = Bundle.main.resourceURL,
+           let flat = Self.dataset(in: resourceRoot, source: .bundled) {
+            result.append(flat)
+        }
+        if result.isEmpty {
+            RoutingLog.logger.error("no bundled routing tiles found: neither folder '\(Self.bundledFolderName, privacy: .public)' nor a flat manifest.json in the app bundle")
         }
         if let downloadedRoot {
             result += Self.datasets(in: downloadedRoot, source: .downloaded)
@@ -114,6 +121,19 @@ nonisolated final class RoutingDatasetStore: Sendable {
             RoutingLog.logger.info("routing dataset: \(d.regionName, privacy: .public)@\(d.datasetID, privacy: .public) (\(d.source.rawValue, privacy: .public)), \(d.manifest.tiles.count) tiles")
         }
         return result
+    }
+
+    /// Один набор, когда `manifest.json` лежит прямо в `dir` (а не в подпапке): например, ресурсы
+    /// бандла легли плоско в корень .app. Тайлы `*.crdg` там же, рядом с manifest.
+    static func dataset(in dir: URL, source: RoutingDataset.Source) -> RoutingDataset? {
+        let manifestURL = dir.appending(path: "manifest.json")
+        guard let data = try? Data(contentsOf: manifestURL) else { return nil }
+        do {
+            return RoutingDataset(source: source, directory: dir, manifest: try Manifest.load(from: data))
+        } catch {
+            RoutingLog.logger.error("skipping flat routing dataset in \(dir.lastPathComponent, privacy: .public): \(String(describing: error), privacy: .public)")
+            return nil
+        }
     }
 
     /// Наборы в подпапках `root`: каждая подпапка с корректным manifest.json — один набор.
