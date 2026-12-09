@@ -1,6 +1,8 @@
+import os
 import telebot
 
-TOKEN = '8135662547:AAGCWVqJAh8UFehXD1pdUGQBg8hSa4KQgNM'
+# Токен берётся из переменной окружения: BOT_TOKEN=... python main.py
+TOKEN = os.environ["BOT_TOKEN"]
 
 # Инициализируем бота
 bot = telebot.TeleBot(TOKEN)

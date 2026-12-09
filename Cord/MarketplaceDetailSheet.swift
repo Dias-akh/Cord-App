@@ -98,9 +98,9 @@ struct MarketplaceDetailSheet: View {
             }
             
         
+            if let phone = item.sellerPhone, !phone.isEmpty {
             VStack {
                 Button(action: {
-                    let phone = item.sellerPhone ?? "77077211526"
                     openWhatsApp(phone: phone, itemName: item.name, price: item.price)
                 }) {
                     HStack {
@@ -125,6 +125,7 @@ struct MarketplaceDetailSheet: View {
                     endPoint: .bottom
                 )
             )
+            }
         }
     }
     
