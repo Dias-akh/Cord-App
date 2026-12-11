@@ -95,6 +95,35 @@ enum CableCarsData {
     ]
 }
 
+// MARK: - Base Camp Annotation View
+
+/// Пин автоматически определённого базового лагеря (конец троп перед выходом к вершине).
+struct BaseCampAnnotationView: View {
+    let name: String
+    private let tint = Color(red: 0.85, green: 0.5, blue: 0.2)
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ZStack {
+                Circle()
+                    .fill(Color.white)
+                    .frame(width: 26, height: 26)
+                    .shadow(color: .black.opacity(0.35), radius: 3, x: 0, y: 1)
+                Image(systemName: "tent.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(tint)
+            }
+            Text(name)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundColor(.white)
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(Color.black.opacity(0.7))
+                .cornerRadius(4)
+        }
+    }
+}
+
 // MARK: - Landmark Annotation View
 
 struct LandmarkAnnotationView: View {

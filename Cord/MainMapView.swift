@@ -4,6 +4,7 @@ import CoreLocation
 import UIKit
 import Foundation
 import Combine
+import CordRouting
 
 private let useRealisticElevation = true
 
@@ -189,6 +190,7 @@ struct HourlyWeatherData: Decodable {
     let windSpeed10m: [Double?]
     let windDirection10m: [Double?]
     let windGusts10m: [Double?]
+    let weathercode: [Int?]?
 
     enum CodingKeys: String, CodingKey {
         case time
@@ -200,6 +202,7 @@ struct HourlyWeatherData: Decodable {
         case windSpeed10m = "wind_speed_10m"
         case windDirection10m = "wind_direction_10m"
         case windGusts10m = "wind_gusts_10m"
+        case weathercode = "weather_code"
     }
 }
 
@@ -214,7 +217,42 @@ struct HourlyPoint: Identifiable {
     let windSpeed: Double?     // м/с
     let windDir: Double?       // градусы
     let windGust: Double?
+    let weatherCode: Int?      // WMO-код состояния погоды
     var id: Date { hour }
+}
+
+/// Перевод WMO-кода погоды в SF Symbol и локализованное описание.
+enum WeatherCode {
+    static func icon(_ code: Int?) -> String {
+        switch code {
+        case 0:                              return "sun.max.fill"
+        case 1, 2, 3:                        return "cloud.sun.fill"
+        case 45, 48:                         return "cloud.fog.fill"
+        case 51, 53, 55:                     return "cloud.drizzle.fill"
+        case 61, 63, 65, 80, 81, 82:         return "cloud.rain.fill"
+        case 71, 73, 75, 77, 85, 86:         return "snowflake"
+        case 95, 96, 99:                     return "cloud.bolt.rain.fill"
+        default:                             return "cloud.fill"
+        }
+    }
+
+    static func condition(_ code: Int?) -> String {
+        let key: String
+        switch code {
+        case 0:                              key = "weather.cond.clear"
+        case 1:                              key = "weather.cond.mainlyClear"
+        case 2:                              key = "weather.cond.partlyCloudy"
+        case 3:                              key = "weather.cond.overcast"
+        case 45, 48:                         key = "weather.cond.fog"
+        case 51, 53, 55:                     key = "weather.cond.drizzle"
+        case 61, 63, 65:                     key = "weather.cond.rain"
+        case 80, 81, 82:                     key = "weather.cond.showers"
+        case 71, 73, 75, 77, 85, 86:         key = "weather.cond.snow"
+        case 95, 96, 99:                     key = "weather.cond.thunderstorm"
+        default:                             key = "weather.cond.cloudy"
+        }
+        return L10n.t(key)
+    }
 }
 
 struct DayDetails: Identifiable {
@@ -253,7 +291,7 @@ class WeatherManager: ObservableObject {
         uvBoostPercent = 0
         requestedElevation = elevation
 
-        let hourly = "temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m"
+        let hourly = "temperature_2m,apparent_temperature,relative_humidity_2m,uv_index,visibility,wind_speed_10m,wind_direction_10m,wind_gusts_10m,weather_code"
         let daily = "temperature_2m_max,temperature_2m_min,weathercode,sunrise,sunset,uv_index_max"
         let urlString = "https://api.open-meteo.com/v1/forecast?latitude=\(lat)&longitude=\(lon)&hourly=\(hourly)&daily=\(daily)&wind_speed_unit=ms&timezone=auto&forecast_days=4"
 
@@ -331,7 +369,8 @@ class WeatherManager: ObservableObject {
                 visibilityKm: value(h.visibility, i).map { $0 / 1000 },
                 windSpeed: value(h.windSpeed10m, i),
                 windDir: value(h.windDirection10m, i),
-                windGust: value(h.windGusts10m, i)
+                windGust: value(h.windGusts10m, i),
+                weatherCode: h.weathercode.flatMap { $0.indices.contains(i) ? $0[i] : nil }
             )
             byDay[String(t.prefix(10)), default: []].append(point)
         }
@@ -486,13 +525,18 @@ struct MainMapView: View {
     @State private var trailChoicesForPeak: [Trail] = []
     @State private var isShowingTrailChoiceSheet: Bool = false
     @State private var isTrailDescriptionExpanded: Bool = false
-    @State private var isWeatherExpanded: Bool = true
     @State private var renderedPeakItems: [PeakDisplayItem] = []
     @State private var visiblePeakIDs: Set<Peak.ID> = []
     @State private var lastClusteredDistance: Double = -1
     @State private var conquestMessage = ""
     @State private var isShowingWeatherDetails: Bool = false
+    @State private var isShowingGear: Bool = false
     @State private var isShowingConquestAlert = false
+    /// Пик, для которого сейчас строится автомаршрут (нет готового GPX).
+    @State private var autoRoutingPeak: Peak? = nil
+    /// Текст ошибки, если автомаршрут построить не удалось.
+    @State private var autoRouteError: String? = nil
+    @State private var autoRouteTask: Task<Void, Never>? = nil
     @State private var topOverlayMaxY: CGFloat = 0
     @State private var bottomOverlaytrailOverlayViewMinY: CGFloat = .infinity
     @State private var mapAreaSize: CGSize = .zero
@@ -785,21 +829,30 @@ struct MainMapView: View {
             // Карта
             Map(position: $cameraPosition, scope: mapScope) {
                 
+                // Неактивные маршруты — приглушённо, под активным (чтобы все были видны всегда).
+                ForEach(displayedTrailChoices) { route in
+                    if route.id != selectedTrail?.id {
+                        MapPolyline(coordinates: route.lineCoordinates)
+                            .stroke(Color.white.opacity(0.35),
+                                    style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                        MapPolyline(coordinates: route.lineCoordinates)
+                            .stroke(Color(red: 0.99, green: 0.29, blue: 0.0).opacity(0.5),
+                                    style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    }
+                }
+
+                // Активный маршрут — поверх остальных, полным цветом.
+                if let active = selectedTrail, displayedTrailChoices.contains(where: { $0.id == active.id }) {
+                    MapPolyline(coordinates: active.lineCoordinates)
+                        .stroke(Color.white, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: active.lineCoordinates)
+                        .stroke(Color(red: 0.99, green: 0.29, blue: 0.0),
+                                style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                }
+
+                // Бейджи времени — для всех маршрутов, тап переключает активный.
                 ForEach(displayedTrailChoices) { route in
                     let isActive = route.id == selectedTrail?.id
-                    
-                    MapPolyline(coordinates: route.lineCoordinates)
-                        .stroke(
-                            Color.white,
-                            style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round)
-                        )
-                    
-                    MapPolyline(coordinates: route.lineCoordinates)
-                        .stroke(
-                            Color(red: 0.99, green: 0.29, blue: 0.0), // тот же Strava-цвет, у всех линий
-                            style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round)
-                        )
-                    
                     if !isTrailInProgress {
                         Annotation("", coordinate: trailMidpointCache["\(route.id)"] ?? midpointCoordinate(of: route.lineCoordinates)) {
                             RouteTimeBadgeView(text: route.timeBadgeDisplay, isActive: isActive)
@@ -870,7 +923,14 @@ struct MainMapView: View {
                 }
                 
                 CableCarMapContent(lines: CableCarsData.all)
-                
+
+                if let camp = selectedTrail?.baseCampCoordinate {
+                    Annotation(L10n.t("auto.baseCamp"), coordinate: camp) {
+                        BaseCampAnnotationView(name: L10n.t("auto.baseCamp"))
+                    }
+                    .annotationTitles(.hidden)
+                }
+
                 UserAnnotation()
             }
             .mapStyle(.hybrid(elevation: useRealisticElevation ? .realistic : .flat, pointsOfInterest: .excludingAll))
@@ -950,29 +1010,8 @@ struct MainMapView: View {
                     if (!filteredPeaks.isEmpty || !filteredLandmarks.isEmpty) && isShowingResults {
                         searchResultsView
                     }
-                    if let route = selectedTrail {
-                        trailOverlayView(for: route)
-                            .padding(.top, 12)
-                            .id(route.id)
-                            .transition(
-                                .asymmetric(
-                                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                                    removal: .move(edge: .leading).combined(with: .opacity)
-                                )
-                            )
-                            .gesture(
-                                DragGesture(minimumDistance: 30)
-                                    .onEnded { value in
-                                        if value.translation.width < -40 {
-                                            goToTrail(offset: 1)
-                                        } else if value.translation.width > 40 {
-                                            goToTrail(offset: -1)
-                                        }
-                                    }
-                            )
-                    }
                 }
-                
+
                 Spacer()
             }
             .padding(.horizontal)
@@ -985,15 +1024,53 @@ struct MainMapView: View {
                 if isTrailInProgress, let route = selectedTrail {
                     activeNavigationView(for: route)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if let route = selectedTrail {
+                    trailOverlayView(for: route)
+                        .id(route.id)
+                        .transition(
+                            .asymmetric(
+                                insertion: .move(edge: .trailing).combined(with: .opacity),
+                                removal: .move(edge: .leading).combined(with: .opacity)
+                            )
+                        )
+                        .gesture(
+                            DragGesture(minimumDistance: 30)
+                                .onEnded { value in
+                                    if value.translation.width < -40 {
+                                        goToTrail(offset: 1)
+                                    } else if value.translation.width > 40 {
+                                        goToTrail(offset: -1)
+                                    }
+                                }
+                        )
+                } else if let peak = autoRoutingPeak {
+                    autoRouteLoadingCard(for: peak)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if let peak = selectedPeak {
-                    weatherOverlayView(for: peak)
+                    peakInfoCard(for: peak)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
+            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedTrail?.id)
             .animation(.spring(response: 0.4, dampingFraction: 0.8), value: selectedPeak?.id)
+            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: autoRoutingPeak?.id)
             .animation(.easeInOut(duration: 0.3), value: isTrailInProgress)
+            .sheet(isPresented: $isShowingWeatherDetails) {
+                if let peak = selectedPeak {
+                    WeatherDetailsSheetView(peakName: peak.localizedName, days: weatherManager.dayDetails, uvBoostPercent: weatherManager.uvBoostPercent)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                }
+            }
+            .sheet(isPresented: $isShowingGear) {
+                if let peak = selectedPeak {
+                    WhatToTakeSheetView(peak: peak, route: selectedTrail)
+                        .presentationDetents([.medium, .large])
+                        .presentationDragIndicator(.visible)
+                }
+            }
             
             
         } // закрывает ZStack
@@ -1128,7 +1205,15 @@ struct MainMapView: View {
     }
     
     //КАРТОЧКА МАРШРУТА
-    
+
+    /// Красная строка-предупреждение в карточке: акклиматизация (пик > 4500 м) либо серьёзный выход (≥ 12 ч).
+    private func autoRouteWarningText(for route: Trail) -> String? {
+        let meters = selectedPeak.flatMap { PeakElevationParser.parse(from: $0.name) } ?? 0
+        if meters > 4500 { return L10n.t("safety.acclimShort") }
+        if let hours = route.estimatedHours, hours >= 12 { return L10n.t("safety.alpineShort") }
+        return nil
+    }
+
     private func trailOverlayView(for route: Trail) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
@@ -1153,17 +1238,27 @@ struct MainMapView: View {
                         .font(.caption.bold())
                         .frame(width: 28, height: 28)
                 }
-                Button(action: {
-                    selectedTrail = nil
-                    selectedPeak = nil
-                    trailChoicesForPeak = []
-                }) {
+                Button(action: { dismissPeakSelection() }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.white.opacity(0.5))
                         .font(.body)
                 }
             }
-            
+
+            if let warning = autoRouteWarningText(for: route) {
+                HStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                    Text(warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.caption2.bold())
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color.red.opacity(0.85), in: RoundedRectangle(cornerRadius: 8))
+            }
+
             if trailChoicesForPeak.count > 1 {
                 HStack(spacing: 6) {
                     ForEach(trailChoicesForPeak.indices, id: \.self) { idx in
@@ -1222,6 +1317,8 @@ struct MainMapView: View {
                         .cornerRadius(8)
                     }
                 }
+
+                peakActionsRow
 
                 if !route.routeDescription.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
@@ -1321,7 +1418,35 @@ struct MainMapView: View {
         return L10n.formatted("map.meters", Int(meters.rounded()))
     }
     
-    private func weatherOverlayView(for peak: Peak) -> some View {
+    /// Кнопки «Погода» и «Что взять» — общий ряд для карточки маршрута и карточки пика без маршрута.
+    private var peakActionsRow: some View {
+        HStack(spacing: 8) {
+            peakActionButton(icon: "cloud.sun.fill", title: L10n.t("map.weather")) {
+                isShowingWeatherDetails = true
+            }
+            peakActionButton(icon: "backpack.fill", title: L10n.t("map.whatToTake")) {
+                isShowingGear = true
+            }
+        }
+    }
+
+    private func peakActionButton(icon: String, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                Text(title)
+            }
+            .font(.caption.bold())
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .background(Color.white.opacity(0.12))
+            .cornerRadius(8)
+        }
+    }
+
+    /// Компактная карточка для пика без маршрута: название и кнопки «Погода» / «Что взять».
+    private func peakInfoCard(for peak: Peak) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -1333,107 +1458,83 @@ struct MainMapView: View {
                         .font(.caption)
                         .foregroundColor(.white.opacity(0.6))
                 }
-                
+
                 Spacer()
-                if selectedTrail == nil {
-                    FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(peak.name)) {
-                        viewModel.toggleFavorite(peak.name) { _, _ in }
-                    }
-                    .padding(.trailing, 4)
+                FavoriteButton(isFavorite: viewModel.favoritePeakNames.contains(peak.name)) {
+                    viewModel.toggleFavorite(peak.name) { _, _ in }
                 }
-                
-                Button(action: {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        isWeatherExpanded.toggle()
-                    }
-                }) {
-                    Image(systemName: isWeatherExpanded ? "chevron.up" : "chevron.down")
-                        .foregroundColor(.white.opacity(0.6))
-                        .font(.caption.bold())
-                        .frame(width: 28, height: 28)
-                }
-                
-                Button(action: {
-                    selectedPeak = nil
-                    selectedTrail = nil
-                    trailChoicesForPeak = []
-                }) {
+                .padding(.trailing, 4)
+
+                Button(action: { dismissPeakSelection() }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(.white.opacity(0.5))
-                        .font(.title3)
+                        .font(.body)
                 }
             }
-            
-            if isWeatherExpanded {
-                if weatherManager.isLoading {
-                    HStack {
-                        Spacer()
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                        Spacer()
-                    }
-                    .frame(height: 60)
-                } else {
-                    HStack(spacing: 12) {
-                        ForEach(weatherManager.forecasts) { day in
-                            VStack(spacing: 5) {
-                                Text(day.date)
-                                    .font(.caption2)
-                                    .foregroundColor(.white.opacity(0.7))
 
-                                Image(systemName: day.icon)
-                                    .font(.system(size: 18))
-                                    .foregroundColor(.white)
-                                    .frame(height: 22)
-                                
-                                Text("\(day.maxTemp)°")
-                                    .font(.footnote)
-                                    .fontWeight(.semibold)
-                                    .foregroundColor(.white)
-                                
-                                Text("\(day.minTemp)°")
-                                    .font(.caption2)
-                                    .foregroundColor(.white.opacity(0.5))
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                    }
-                }   // ← конец HStack(spacing: 16)
-                
-                if !weatherManager.dayDetails.isEmpty {
-                    Button(action: {
-                        isShowingWeatherDetails = true
-                    }) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "info.circle")
-                            Text(L10n.t("common.more"))
-                            Image(systemName: "chevron.right")
-                        }
-                        .font(.caption.bold())
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .background(Color.white.opacity(0.12))
-                        .cornerRadius(8)
-                    }
+            if let error = autoRouteError {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "info.circle")
+                    Text(error)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            }   // ← конец else
-        }   // ← конец if isWeatherExpanded
-    
-        .padding(12)
-        .background(Color.black.opacity(0.75))
-        .cornerRadius(16)
+                .font(.caption2)
+                .foregroundColor(.white.opacity(0.6))
+            }
+
+            peakActionsRow
+        }
+        .padding(10)
+        .background(Color.black.opacity(0.85))
+        .cornerRadius(12)
         .overlay(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 12)
                 .stroke(Color.white.opacity(0.1), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.4), radius: 10, x: 0, y: -5)
-        .sheet(isPresented: $isShowingWeatherDetails) {
-            WeatherDetailsSheetView(peakName: peak.localizedName, days: weatherManager.dayDetails, uvBoostPercent: weatherManager.uvBoostPercent)
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+        .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
+    }
+
+    /// Карточка «строим маршрут…» пока движок считает автомаршрут.
+    private func autoRouteLoadingCard(for peak: Peak) -> some View {
+        HStack(spacing: 12) {
+            ProgressView()
+                .progressViewStyle(CircularProgressViewStyle(tint: .white))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(peak.localizedName)
+                    .font(.subheadline.bold())
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                Text(L10n.t("auto.building"))
+                    .font(.caption)
+                    .foregroundColor(.white.opacity(0.6))
+            }
+            Spacer()
+            Button(action: { dismissPeakSelection() }) {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundColor(.white.opacity(0.5))
+                    .font(.body)
+            }
         }
-}
+        .padding(12)
+        .background(Color.black.opacity(0.85))
+        .cornerRadius(12)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Color.white.opacity(0.1), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(0.3), radius: 6, x: 0, y: -3)
+    }
+
+    /// Снять выбор пика и остановить построение автомаршрута.
+    private func dismissPeakSelection() {
+        autoRouteTask?.cancel()
+        autoRouteTask = nil
+        autoRoutingPeak = nil
+        autoRouteError = nil
+        selectedPeak = nil
+        selectedTrail = nil
+        trailChoicesForPeak = []
+    }
 
 
         private var compassOverlayUnscoped: some View {
@@ -1618,6 +1719,9 @@ struct MainMapView: View {
         isShowingResults = false
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 
+        autoRouteTask?.cancel()
+        autoRouteError = nil
+        autoRoutingPeak = nil
         selectedPeak = peak
         weatherManager.fetchWeather(
             lat: peak.coordinate.latitude,
@@ -1629,16 +1733,79 @@ struct MainMapView: View {
         trailChoicesForPeak = matchingTrails
         selectedTrail = matchingTrails.first
 
-        withAnimation(.easeInOut(duration: 1.5)) {
-            if let route = selectedTrail {
+        if let route = selectedTrail {
+            // У пика есть готовый GPX-маршрут — автомаршрут не строим.
+            withAnimation(.easeInOut(duration: 1.5)) {
                 cameraPosition = .region(regionFitting(route.lineCoordinates))
-            } else {
+            }
+        } else {
+            // Готового маршрута нет — строим автоматический через CordRouting.
+            withAnimation(.easeInOut(duration: 1.5)) {
                 cameraPosition = .region(
                     MKCoordinateRegion(
                         center: peak.coordinate,
                         span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
                     )
                 )
+            }
+            buildAutoRoute(for: peak)
+        }
+    }
+
+    /// Строит два автомаршрута от двух ближайших точек входа (длинные — через базовый лагерь)
+    /// и показывает их в той же карточке. Маршрут строится всегда.
+    private func buildAutoRoute(for peak: Peak) {
+        let starts = AutoRouteBuilder.nearestEntries(to: peak, count: 2)
+        guard !starts.isEmpty else {
+            autoRouteError = L10n.t("auto.unavailable")
+            return
+        }
+        autoRoutingPeak = peak
+        let peakCoord = Coordinate(lon: peak.coordinate.longitude, lat: peak.coordinate.latitude)
+        // Пики ниже 4599 м рисуем линией до вершины; выше (ледниковые) — до базового лагеря.
+        let drawToSummit = AutoRouteBuilder.drawsToSummit(peak)
+
+        // Точки на каждый старт: старт → пик. Базовый лагерь не навязываем — маршрут сам идёт
+        // по тропам максимально близко к вершине (конец троп и есть точка выхода).
+        let routePlans: [[Coordinate]] = starts.map { start in
+            [Coordinate(lon: start.coordinate.longitude, lat: start.coordinate.latitude), peakCoord]
+        }
+
+        autoRouteTask = Task {
+            // Считаем оба маршрута параллельно; в фоновую задачу уходят только Sendable-данные.
+            let drafts = await withTaskGroup(of: (Int, AutoRouteBuilder.RouteDraft).self) { group -> [(Int, AutoRouteBuilder.RouteDraft)] in
+                for (i, waypoints) in routePlans.enumerated() {
+                    group.addTask { (i, await AutoRouteBuilder.routeDraft(waypoints: waypoints, drawToSummit: drawToSummit)) }
+                }
+                var acc: [(Int, AutoRouteBuilder.RouteDraft)] = []
+                for await result in group { acc.append(result) }
+                return acc
+            }
+
+            if Task.isCancelled { return }
+            guard selectedPeak?.id == peak.id else { return }
+
+            // Собираем Trail на главном акторе.
+            let built: [Trail] = drafts
+                .sorted { $0.0 < $1.0 }
+                .compactMap { index, draft in
+                    draft.points.count >= 2 ? AutoRouteBuilder.makeTrail(peak: peak, start: starts[index], draft: draft) : nil
+                }
+            // Быстрый — первым; заметно более долгий маршрут не показываем.
+            let trails = AutoRouteBuilder.pruneByTime(built)
+
+            autoRoutingPeak = nil
+            guard !trails.isEmpty else {
+                autoRouteError = L10n.t("auto.unavailable")
+                return
+            }
+            trailChoicesForPeak = trails
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+                selectedTrail = trails.first
+            }
+            withAnimation(.easeInOut(duration: 1.0)) {
+                // Включаем вершину в кадр — линия заканчивается на базовом лагере ниже пика.
+                cameraPosition = .region(regionFitting(trails[0].lineCoordinates + [peak.coordinate]))
             }
         }
     }

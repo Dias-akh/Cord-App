@@ -185,6 +185,16 @@ struct WeatherDetailsSheetView: View {
 
     @ViewBuilder
     private func cards(for p: HourlyPoint?) -> some View {
+        WeatherInfoCard(title: L10n.t("weather.condition")) {
+            HStack(spacing: 8) {
+                Image(systemName: WeatherCode.icon(p?.weatherCode))
+                    .font(.title3)
+                Text(WeatherCode.condition(p?.weatherCode))
+                    .font(.subheadline.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+
         WeatherInfoCard(title: L10n.t("weather.feelsLike")) {
             Text(WX.deg(p?.feelsLike)).font(.title2.bold())
         }
@@ -316,6 +326,10 @@ private struct WeatherHourStrip: View {
 
             switch kind {
             case .temp:
+                Image(systemName: WeatherCode.icon(p.weatherCode))
+                    .font(.system(size: 15))
+                    .foregroundColor(.white)
+                    .frame(height: 18)
                 Text(WX.deg(p.temp))
                     .font(.subheadline.bold())
                     .foregroundColor(.white)
