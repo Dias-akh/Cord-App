@@ -27,7 +27,7 @@ enum LandmarkKind {
         switch self {
         case .rink: return Color(red: 0.35, green: 0.65, blue: 0.95)
         case .viewpoint: return Color(red: 0.2, green: 0.8, blue: 0.5)
-        case .generic: return .white
+        case .generic: return Color(red: 0.35, green: 0.65, blue: 0.95)
         }
     }
 }
@@ -49,8 +49,14 @@ enum LandmarksData {
             coordinate: CLLocationCoordinate2D(latitude: 43.157447, longitude: 77.059042),
             kind: .rink
         ),
-        Landmark(name: "Аюсай - 1", coordinate: CLLocationCoordinate2D(latitude: 43.096044, longitude: 76.943994), kind: .rink)
-        
+        Landmark(name: "Аюсай - 1", coordinate: CLLocationCoordinate2D(latitude: 43.096044, longitude: 76.943994), kind: .rink),
+        Landmark(name: "Эдельвейс", coordinate: CLLocationCoordinate2D(latitude: 43.083231, longitude: 76.974228), kind: .generic),
+        Landmark(name: "Урочище Алма-Арасан", coordinate: CLLocationCoordinate2D(latitude: 43.086389, longitude: 76.906944), kind: .generic),
+        Landmark(name: "Шымбулак", coordinate: CLLocationCoordinate2D(latitude: 43.128550, longitude: 77.079881), kind: .generic),
+        Landmark(name: "Мемориал Погибшим", coordinate: CLLocationCoordinate2D(latitude: 43.107592, longitude: 77.075167), kind: .generic),
+        Landmark(name: "Конец Асфальтированной Дороги", coordinate: CLLocationCoordinate2D(latitude: 43.116314, longitude: 77.076778), kind: .generic),
+        Landmark(name: "Пионер", coordinate: CLLocationCoordinate2D(latitude: 43.193506, longitude: 77.129942), kind: .generic)
+
     ]
 }
 
@@ -106,22 +112,22 @@ struct LandmarkAnnotationView: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 3) {
             Image(systemName: landmark.kind.systemImage)
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: 9, weight: .bold))
             Text(landmark.localizedName)
-                .font(.system(size: 12, weight: .bold))
+                .font(.system(size: 9, weight: .bold))
                 .lineLimit(1)
         }
         .foregroundColor(.white)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
         .background(
             Capsule()
                 .fill(landmark.kind.accentColor.opacity(0.85))
-                .overlay(Capsule().stroke(Color.white.opacity(0.5), lineWidth: 1))
+                .overlay(Capsule().stroke(Color.white.opacity(0.5), lineWidth: 0.75))
         )
-        .shadow(color: .black.opacity(0.4), radius: 3, x: 0, y: 1)
+        .shadow(color: .black.opacity(0.4), radius: 2, x: 0, y: 1)
         .opacity(opacityForDistance)
         .animation(.easeOut(duration: 0.2), value: opacityForDistance)
     }

@@ -100,6 +100,7 @@ enum L10n {
     ]
 
     private static let translations: [String: [AppLanguage: String]] = [
+        "landmark.Мемориал Погибшим": [.russian: "Мемориал Погибшим", .english: "Mountaineers Memorial", .kazakh: "Альпинисттер Мемориалы"],
         "tab.map": [.russian: "Карта", .english: "Map", .kazakh: "Карта"],
         "tab.store": [.russian: "Магазин", .english: "Store", .kazakh: "Дүкен"],
         "tab.profile": [.russian: "Профиль", .english: "Profile", .kazakh: "Профиль"],

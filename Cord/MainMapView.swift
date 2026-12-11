@@ -598,6 +598,14 @@ struct MainMapView: View {
             || $0.localizedName.localizedCaseInsensitiveContains(searchText)
         }
     }
+
+    var filteredLandmarks: [Landmark] {
+        if searchText.isEmpty { return [] }
+        return LandmarksData.all.filter {
+            $0.name.localizedCaseInsensitiveContains(searchText)
+            || $0.localizedName.localizedCaseInsensitiveContains(searchText)
+        }
+    }
     
     private let showAllPeaksDistance: Double = 20000
     private let maxCollisionGrowthDistance: Double = 90000
@@ -939,7 +947,7 @@ struct MainMapView: View {
             VStack(spacing: 0) {
                 if !isTrailInProgress {
                     searchBarView
-                    if !filteredPeaks.isEmpty && isShowingResults {
+                    if (!filteredPeaks.isEmpty || !filteredLandmarks.isEmpty) && isShowingResults {
                         searchResultsView
                     }
                     if let route = selectedTrail {
@@ -1090,6 +1098,24 @@ struct MainMapView: View {
                             viewModel.toggleFavorite(peak.name) { _, _ in }
                         }
                         .padding(.trailing, 14)
+                    }
+                    Divider().background(Color.white.opacity(0.2))
+                }
+
+                ForEach(filteredLandmarks) { landmark in
+                    Button(action: {
+                        selectAndMoveToLandmark(landmark)
+                    }) {
+                        HStack(spacing: 8) {
+                            Image(systemName: landmark.kind.systemImage)
+                                .font(.subheadline)
+                                .foregroundColor(landmark.kind.accentColor)
+                            Text(landmark.localizedName)
+                                .font(.subheadline)
+                                .foregroundColor(.white)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     Divider().background(Color.white.opacity(0.2))
                 }
@@ -1614,6 +1640,22 @@ struct MainMapView: View {
                     )
                 )
             }
+        }
+    }
+
+    private func selectAndMoveToLandmark(_ landmark: Landmark) {
+        isTrailInProgress = false
+        searchText = ""
+        isShowingResults = false
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+
+        withAnimation(.easeInOut(duration: 1.5)) {
+            cameraPosition = .region(
+                MKCoordinateRegion(
+                    center: landmark.coordinate,
+                    span: MKCoordinateSpan(latitudeDelta: 0.05, longitudeDelta: 0.05)
+                )
+            )
         }
     }
 
