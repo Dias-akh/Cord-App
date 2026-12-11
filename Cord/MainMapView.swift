@@ -1130,7 +1130,7 @@ struct MainMapView: View {
     //КАРТОЧКА МАРШРУТА
     
     private func trailOverlayView(for route: Trail) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(route.localizedName)
@@ -1179,7 +1179,7 @@ struct MainMapView: View {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(route.localizedDurationText)
-                            .font(.headline.bold())
+                            .font(.subheadline.bold())
                             .foregroundColor(.white)
                         Text(L10n.formatted("map.onFoot", route.distanceKm))
                             .font(.caption2)
@@ -1199,8 +1199,8 @@ struct MainMapView: View {
                         Text(L10n.t("map.start"))
                             .font(.caption.bold())
                             .foregroundColor(.black)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 8)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
                             .background(Color.green)
                             .cornerRadius(8)
                     }
@@ -1217,12 +1217,12 @@ struct MainMapView: View {
                         .font(.caption.bold())
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
                         .background(Color.white.opacity(0.12))
                         .cornerRadius(8)
                     }
                 }
-                
+
                 if !route.routeDescription.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
                         Button(action: {
@@ -1250,7 +1250,7 @@ struct MainMapView: View {
                 }
             }
         }
-        .padding(12)
+        .padding(10)
         .background(Color.black.opacity(0.85))
         .cornerRadius(12)
         .overlay(
@@ -1322,11 +1322,11 @@ struct MainMapView: View {
     }
     
     private func weatherOverlayView(for peak: Peak) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(peak.localizedName)
-                        .font(.headline)
+                        .font(.subheadline.bold())
                         .foregroundColor(.white)
                         .lineLimit(1)
                     Text(L10n.t("map.weatherForecast"))
@@ -1374,17 +1374,17 @@ struct MainMapView: View {
                     }
                     .frame(height: 60)
                 } else {
-                    HStack(spacing: 16) {
+                    HStack(spacing: 12) {
                         ForEach(weatherManager.forecasts) { day in
-                            VStack(spacing: 6) {
+                            VStack(spacing: 5) {
                                 Text(day.date)
                                     .font(.caption2)
                                     .foregroundColor(.white.opacity(0.7))
-                                
+
                                 Image(systemName: day.icon)
-                                    .font(.system(size: 20))
+                                    .font(.system(size: 18))
                                     .foregroundColor(.white)
-                                    .frame(height: 24)
+                                    .frame(height: 22)
                                 
                                 Text("\(day.maxTemp)°")
                                     .font(.footnote)
@@ -1412,7 +1412,7 @@ struct MainMapView: View {
                         .font(.caption.bold())
                         .foregroundColor(.white)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 8)
                         .background(Color.white.opacity(0.12))
                         .cornerRadius(8)
                     }
@@ -1420,7 +1420,7 @@ struct MainMapView: View {
             }   // ← конец else
         }   // ← конец if isWeatherExpanded
     
-        .padding(16)
+        .padding(12)
         .background(Color.black.opacity(0.75))
         .cornerRadius(16)
         .overlay(
